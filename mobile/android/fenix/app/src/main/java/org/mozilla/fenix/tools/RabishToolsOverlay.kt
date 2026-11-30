@@ -84,7 +84,7 @@ import kotlin.math.roundToInt
 private enum class PanelPage { LIST, EDITOR }
 private enum class EditorTab { CODE, PREVIEW, CONSOLE }
 
-/** Native overlay. User source remains inert until a resource-limited sandbox is implemented. */
+/** Native overlay for editing projects and running web previews in an isolated WebView context. */
 @Composable
 internal fun RabishToolsOverlay() {
     val context = LocalContext.current
@@ -106,7 +106,7 @@ internal fun RabishToolsOverlay() {
     var newFileName by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
-    var status by remember { mutableStateOf("Kode disimpan sebagai data. Eksekusi belum diaktifkan.") }
+    var status by remember { mutableStateOf("Tools siap. Preview web mendukung JavaScript dan akses internet.") }
     var dragX by remember { mutableFloatStateOf(0f) }
     var dragY by remember { mutableFloatStateOf(0f) }
 
@@ -454,7 +454,7 @@ private fun EditorScreen(
             }
             EditorTab.PREVIEW -> {
                 StaticToolPreview(tool, Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp))
-                Text("Preview statis: JavaScript dan request jaringan dinonaktifkan.", style = MaterialTheme.typography.labelSmall)
+                Text("Web runtime aktif: JavaScript dan request internet diizinkan. File lokal tetap terisolasi dari penyimpanan browser.", style = MaterialTheme.typography.labelSmall)
             }
             EditorTab.CONSOLE -> Column(
                 Modifier.weight(1f).fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(8.dp)).padding(12.dp),
@@ -462,7 +462,7 @@ private fun EditorScreen(
                 Text("Rabish Tools Console", fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
                 Text(status, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
-                Text("Eksekusi JavaScript/Python/native belum diaktifkan.", fontSize = 11.sp,
+                Text("Web preview menjalankan JavaScript. Runtime bahasa lain akan tersedia melalui engine terpisah.", fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(12.dp))
                 Text("CPU budget", fontWeight = FontWeight.SemiBold)
@@ -506,55 +506,76 @@ private fun StaticToolPreview(tool: RabishToolsStore.Tool, modifier: Modifier = 
 }
 
 private fun safePreviewWebView(context: Context) = WebView(context).apply {
-    settings.javaScriptEnabled = false
+    settings.javaScriptEnabled = true
     settings.javaScriptCanOpenWindowsAutomatically = false
-    settings.loadsImagesAutomatically = false
-    settings.blockNetworkLoads = true
-    settings.domStorageEnabled = false
+    settings.loadsImagesAutomatically = true
+    settings.blockNetworkLoads = false
+    settings.domStorageEnabled = true
     settings.allowFileAccess = false
     settings.allowContentAccess = false
     settings.allowFileAccessFromFileURLs = false
     settings.allowUniversalAccessFromFileURLs = false
+    settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
+    settings.safeBrowsingEnabled = true
     webViewClient = object : WebViewClient() {
-        override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?) = true
-        override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?) =
-            WebResourceResponse("text/plain", "UTF-8", ByteArrayInputStream(ByteArray(0)))
+        override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+            val scheme = request?.url?.scheme?.lowercase(Locale.ROOT)
+            // Keep navigation inside the preview and permit ordinary web resources only.
+            return scheme != "https" && scheme != "http"
+        }
+
+        override fun onReceivedSslError(
+            view: WebView?,
+            handler: android.webkit.SslErrorHandler?,
+            error: android.net.http.SslError?,
+        ) {
+            handler?.cancel()
+        }
     }
 }
 
 private fun staticPreview(tool: RabishToolsStore.Tool): String {
-    val html = tool.files[tool.entry] ?: tool.files["index.html"].orEmpty()
+    val html = tool.files[tool.entry]?.takeIf { tool.entry.endsWith(".html", true) }
+        ?: tool.files["index.html"].orEmpty()
     val css = tool.files["style.css"].orEmpty()
-    if (html.toByteArray().size > 64 * 1024 || css.toByteArray().size > 16 * 1024) {
-        return "<html><body><p>Preview dibatasi: HTML 64 KB dan CSS 16 KB.</p></body></html>"
+    val js = tool.files["main.js"].orEmpty()
+    if (html.toByteArray().size > 64 * 1024 || css.toByteArray().size > 16 * 1024 || js.toByteArray().size > 256 * 1024) {
+        return "<html><body><p>Preview dibatasi: HTML 64 KB, CSS 16 KB, JavaScript 256 KB.</p></body></html>"
     }
+    if (html.isBlank()) return "<html><body><p>Project ini belum memiliki index.html untuk preview web.</p></body></html>"
+
+    val csp = "default-src https: http: data: blob:; " +
+        "script-src https: http: 'unsafe-inline'; connect-src https: http: ws: wss:; " +
+        "style-src https: http: 'unsafe-inline'; img-src https: http: data: blob:; " +
+        "font-src https: http: data:; media-src https: http: blob:; " +
+        "frame-src https: http:; object-src 'none'; base-uri 'none'; form-action https: http:"
     val safeCss = css.replace("</style", "<\\/style", ignoreCase = true)
-    return html.replace("</head>", """<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'none'; style-src 'unsafe-inline'; script-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'"><style>$safeCss</style></head>""", ignoreCase = true)
-        .ifBlank { "<html><body><p>Preview kosong.</p></body></html>" }
+    val headInjection = "<meta http-equiv=\"Content-Security-Policy\" content=\"$csp\"><style>$safeCss</style>"
+    var output = if (Regex("<head[^>]*>", RegexOption.IGNORE_CASE).containsMatchIn(html)) {
+        html.replace(Regex("</head>", RegexOption.IGNORE_CASE), "$headInjection</head>")
+    } else {
+        "<head>$headInjection</head>$html"
+    }
+
+    // main.js is a project-local source file. Inline only this bounded project file so the
+    // preview can execute it without granting WebView access to app files or content URIs.
+    val alreadyLoadsMain = Regex("<script[^>]+src\\s*=\\s*['\"][^'\"]*main\\.js(?:[?#][^'\"]*)?['\"]", RegexOption.IGNORE_CASE)
+        .containsMatchIn(output)
+    if (js.isNotBlank() && !alreadyLoadsMain) {
+        val safeJs = js.replace(Regex("</script", RegexOption.IGNORE_CASE), "<\\\\/script")
+        val script = "<script>$safeJs</script>"
+        output = if (Regex("</body>", RegexOption.IGNORE_CASE).containsMatchIn(output)) {
+            output.replace(Regex("</body>", RegexOption.IGNORE_CASE), "$script</body>")
+        } else output + script
+    }
+    return output
 }
 
 private class SimpleSyntaxHighlighting(private val extension: String) : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
         val source = text.text
-        val pattern = when (extension.lowercase(Locale.ROOT)) {
-            "py" -> "\\b(def|class|return|import|from|if|else|elif|for|while|try|except|with|as|True|False|None|async|await)\\b"
-            "html", "htm" -> "</?[A-Za-z][^>]*>|&[A-Za-z0-9#]+;"
-            "css" -> "[.#]?[A-Za-z_-][A-Za-z0-9_-]*(?=\\s*[:{])|#[0-9a-fA-F]{3,8}"
-            "cpp", "c", "h", "hpp" -> "\\b(class|struct|int|float|double|void|return|if|else|for|while|const|auto|include|namespace|using|bool)\\b"
-            else -> "\\b(const|let|var|function|return|if|else|for|while|class|new|async|await|import|export|from|try|catch|throw|true|false|null)\\b"
-        }
-        val result = buildAnnotatedString {
-            append(source)
-            Regex(pattern).findAll(source).forEach {
-                addStyle(SpanStyle(color = Color(0xFF80CBC4), fontWeight = FontWeight.SemiBold), it.range.first, it.range.last + 1)
-            }
-            Regex("""("[^"\\]*(?:\\.[^"\\]*)*"|'[^'\\]*(?:\\.[^'\\]*)*')""").findAll(source).forEach {
-                addStyle(SpanStyle(color = Color(0xFFA5D6A7)), it.range.first, it.range.last + 1)
-            }
-            Regex("//[^\\n]*|#[^\\n]*").findAll(source).forEach {
-                addStyle(SpanStyle(color = Color(0xFF90A4AE)), it.range.first, it.range.last + 1)
-            }
-        }
-        return TransformedText(result, OffsetMapping.Identity)
-    }
-}
+        val pattern = when (extension.lowercase(Locale.ROOT).removePrefix(".")) {
+            "kt", "kts", "java", "gradle", "aidl" -> "\\b(package|import|class|interface|object|fun|val|var|override|private|protected|public|internal|data|sealed|enum|companion|suspend|inline|return|if|else|when|for|while|try|catch|throw|null|true|false|new|static|final|void|extends|implements)\\b"
+            "py", "pyw", "pyi" -> "\\b(def|class|return|import|from|if|else|elif|for|while|try|except|with|as|True|False|None|async|await|yield|lambda|pass)\\b"
+            "html", "htm", "xml", "svg" -> "</?[A-Za-z][^>]*>|&[A-Za-z0-9#]+;"
+            "css", "scss" -> "[.#]?[A-Za-z_-][A-Za-z0-9_-]*(?¢ëiºÛkºwµç_ºYhºÚn¶Æ¯yÛhşiíıø¥zÏÜ¢jh²*?¢ëiºßÛjÈhÚ,µÚ.¶ÜmFéÜjßæßßŠW¬ıÊ&¦‹"£ú.¶›­ı¶¬†‰í¢Ë]¢ëmÆÛh¾'°¶ŸºYhºÚn¶Šî±è^iÙõÓOæßßŠW¬ıÊ&¦‹"£ú.¶›­ı¶¬†‰í¢Ë]¢ëmÆßíj)g×M?š{~)^³÷(šš,ŠèºÚn·öÚ²'¶‹-v‹­·m¢øÂ–«¶ÊŠ
