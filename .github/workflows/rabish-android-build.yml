@@ -1,0 +1,52 @@
+name: Rabish Android Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/rabish-tools-mvp
+    paths:
+      - "mobile/android/**"
+      - ".github/workflows/rabish-android-build.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rabish-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  assemble-debug:
+    name: Assemble Rabish debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Assemble debug APK
+        working-directory: mobile/android/fenix
+        run: bash ./gradlew :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: rabish-debug-apk
+          path: mobile/android/fenix/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 14
