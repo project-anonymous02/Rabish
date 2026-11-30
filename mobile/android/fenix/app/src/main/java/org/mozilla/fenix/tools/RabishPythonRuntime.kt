@@ -39,6 +39,7 @@ internal object RabishPythonRuntime {
         require(entryFile.endsWith(".py", ignoreCase = true)) { "Pilih file .py untuk runtime Python." }
         require(timeoutMillis in 100L..MAX_TIMEOUT_MS) { "Timeout harus berada di antara 100 ms dan 10 detik." }
         val source = tool.files[entryFile] ?: error("File Python tidak ditemukan: $entryFile")
+        require(source.toByteArray(Charsets.UTF_8).size <= MAX_SOURCE_BYTES) { "Python source melebihi batas 256 KB." }
         val totalBytes = tool.files.values.sumOf { it.toByteArray(Charsets.UTF_8).size } +
             tool.binaryFiles.values.sumOf { it.size }
         require(totalBytes <= MAX_PROJECT_BYTES) { "Project melebihi batas runtime 64 MB." }
@@ -91,12 +92,14 @@ internal object RabishPythonRuntime {
     }
 
     private fun isSafeRelativePath(path: String): Boolean = path.isNotBlank() &&
-        !path.startsWith("/") && !path.startsWith("\\") && !path.contains(':') &&
-        path.replace('\\', '/').split('/').none { it.isBlank() || it == "." || it == ".." }
+        !path.startsWith("/") && !path.startsWith("\\") && !path.contains('\\') &&
+        '\u0000' !in path && !path.contains(':') &&
+        path.split('/').none { it.isBlank() || it == "." || it == ".." }
 
     private const val DEFAULT_TIMEOUT_MS = 3_000L
     private const val MAX_TIMEOUT_MS = 10_000L
     private const val MAX_PROJECT_BYTES = 64 * 1024 * 1024
+    private const val MAX_SOURCE_BYTES = 256 * 1024
     private const val MAX_OUTPUT_CHARS = 32 * 1024
     private const val MAX_ERROR_CHARS = 4 * 1024
 }

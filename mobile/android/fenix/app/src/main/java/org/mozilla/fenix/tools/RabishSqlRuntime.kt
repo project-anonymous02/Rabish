@@ -36,7 +36,7 @@ internal object RabishSqlRuntime {
                 try {
                     require(completed < MAX_STATEMENTS) { "SQL script exceeds the $MAX_STATEMENTS statement limit." }
                     require(!isBlockedStatement(normalized)) {
-                        "ATTACH/DETACH, PRAGMA changes, and VACUUM INTO are disabled in the in-memory SQL runtime."
+                        "ATTACH/DETACH, PRAGMA, and VACUUM are disabled in the in-memory SQL runtime."
                     }
                     val statementType = DatabaseUtils.getSqlStatementType(normalized)
                     val trimmed = normalized.trimStart()
@@ -88,7 +88,7 @@ internal object RabishSqlRuntime {
     }
 
     private fun isBlockedStatement(normalized: String): Boolean =
-        Regex("^(ATTACH|DETACH|PRAGMA|VACUUM\\s+INTO)\\b", RegexOption.IGNORE_CASE)
+        Regex("^(ATTACH|DETACH|PRAGMA|VACUUM)\\b", RegexOption.IGNORE_CASE)
             .containsMatchIn(normalized)
 
     private fun splitStatements(source: String): List<String> {

@@ -2,6 +2,7 @@
 import hashlib
 import ipaddress
 import os
+import re
 import socket
 import tempfile
 import urllib.parse
@@ -54,8 +55,8 @@ def download(url, filename=None, sha256=None, max_bytes=MAX_DOWNLOAD_BYTES):
     filename = str(filename)
     if not filename or filename in (".", "..") or "/" in filename or "\\" in filename or "\x00" in filename:
         raise ValueError("filename must be a single safe file name")
-    if len(filename) > 120:
-        raise ValueError("filename is too long")
+    if not re.fullmatch(r"[A-Za-z0-9._-]{1,120}", filename):
+        raise ValueError("filename must contain only letters, numbers, dot, underscore or hyphen")
 
     root = _assets_root()
     target = (root / filename).resolve()

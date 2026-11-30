@@ -251,8 +251,8 @@ internal class RabishToolsStore(context: Context) {
 
     private fun validatePath(path: String, allowManifest: Boolean = false) {
         require(path.isNotBlank() && path.length <= 180 && !path.startsWith("/") &&
-            !path.startsWith(92.toChar().toString()) && !path.contains(':')) { "Path file tidak valid." }
-        require(path.replace(92.toChar(), '/').split('/').none { it.isBlank() || it == "." || it == ".." }) {
+            !path.contains(92.toChar()) && '\u0000' !in path && !path.contains(':')) { "Path file tidak valid." }
+        require(path.split('/').none { it.isBlank() || it == "." || it == ".." }) {
             "Path traversal tidak diizinkan."
         }
         require(allowManifest || path != MANIFEST) { "manifest.json dikelola Rabish." }

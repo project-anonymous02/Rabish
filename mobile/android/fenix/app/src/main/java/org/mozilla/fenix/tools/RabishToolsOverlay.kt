@@ -718,11 +718,15 @@ private fun EditorScreen(
                 Text("Rabish Tools Console", fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
                 Text(status, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Button(onClick = onRunScript, enabled = !isExecuting) { Text("Jalankan JS") }
-                    OutlinedButton(onClick = onRunPython, enabled = !isExecuting) { Text("Jalankan Python") }
-                    OutlinedButton(onClick = onRunSql, enabled = !isExecuting) { Text("Jalankan SQL") }
-                    OutlinedButton(onClick = onRunLua, enabled = !isExecuting) { Text("Jalankan Lua") }
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Button(onClick = onRunScript, enabled = !isExecuting) { Text("Jalankan JS") }
+                        OutlinedButton(onClick = onRunPython, enabled = !isExecuting) { Text("Jalankan Python") }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedButton(onClick = onRunSql, enabled = !isExecuting) { Text("Jalankan SQL") }
+                        OutlinedButton(onClick = onRunLua, enabled = !isExecuting) { Text("Jalankan Lua") }
+                    }
                 }
                 Text(consoleOutput, fontFamily = FontFamily.Monospace, fontSize = 11.sp,
                     modifier = Modifier.weight(1f).fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(6.dp)).padding(8.dp))
