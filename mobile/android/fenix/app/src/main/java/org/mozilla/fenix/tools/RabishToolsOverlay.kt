@@ -473,8 +473,8 @@ internal fun RabishToolsOverlay() {
                 when {
                     !valid || path == "manifest.json" -> status = "Nama atau path file tidak valid."
                     tool == null -> status = "Tidak ada project aktif."
-                    tool.files.size >= 32 -> status = "Maksimal 32 file per tools."
-                    path in tool.files -> status = "File sudah ada."
+                    tool.files.size + tool.binaryFiles.size >= 32 -> status = "Maksimal 32 file per tools."
+                    path in tool.files || path in tool.binaryFiles -> status = "File sudah ada."
                     else -> {
                         val initial = when (path.substringAfterLast('.', "").lowercase(Locale.ROOT)) {
                             "html", "htm" -> "<!doctype html>\n<html><body></body></html>\n"
@@ -635,6 +635,8 @@ private fun EditorScreen(
                 Text(consoleOutput, fontFamily = FontFamily.Monospace, fontSize = 11.sp,
                     modifier = Modifier.weight(1f).fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(6.dp)).padding(8.dp))
                 Text("JS: download(url, filename, sha256?) · Python: rabish.download(url, filename, sha256=...). Asset otomatis masuk folder assets/.", fontSize = 10.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Runtime eksekusi aktif: JavaScript dan Python 3.11. Bahasa lain masih memerlukan engine/compiler masing-masing.", fontSize = 10.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("Hanya jalankan kode yang dipercaya. Python berjalan di proses aplikasi; timeout best-effort, bukan sandbox keras.", fontSize = 10.sp,
                     color = MaterialTheme.colorScheme.error)
