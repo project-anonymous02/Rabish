@@ -20,7 +20,7 @@ jobs:
   assemble-debug:
     name: Assemble Rabish debug APK
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 360
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -52,7 +52,7 @@ jobs:
           "$SDKMANAGER" --install "platform-tools" "platforms;android-37.2" "build-tools;37.0.0"
 
       - name: Bootstrap Firefox for Android toolchain
-        run: env -u MOZCONFIG ./mach --no-interactive bootstrap --application-choice="GeckoView/Firefox for Android Artifact Mode"
+        run: env -u MOZCONFIG ./mach --no-interactive bootstrap --application-choice="GeckoView/Firefox for Android"
 
       - name: Preserve bootstrap mozconfig and add Fenix branding
         run: |
@@ -84,7 +84,7 @@ jobs:
       - name: Assemble Fenix debug APK
         run: |
           ./mach gradle fenix:assembleDebug
-          OBJDIR="$(python3 -c 'import json,os; print(json.load(open(os.environ["RUNNER_TEMP"] + "/moz-environment.json"))["topobjdir"])')"
+          OBKDIR"=$(python3 -c 'import json,os; print(json.load(open(os.environ["RUNNER_TEMP"] + "/moz-environment.json"))["topobjdir"])')"
           APK_DIR="$OBJDIR/gradle/build/mobile/android/fenix/app/outputs/apk/debug"
           APK="$(find "$APK_DIR" -maxdepth 1 -type f -name '*.apk' -print -quit)"
           test -n "$APK"
