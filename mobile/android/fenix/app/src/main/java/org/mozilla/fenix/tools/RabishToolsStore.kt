@@ -266,6 +266,8 @@ internal class RabishToolsStore(context: Context) {
         "style.css" to "body { font-family: sans-serif; padding: 24px; }\nmain { max-width: 480px; margin: auto; }\n",
         "main.js" to "// JavaScript runtime tersedia di Console.\n",
         "main.py" to "print(\"Hello from Rabish Python!\")\n",
+        "main.sql" to "CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT);\nINSERT INTO items(name) VALUES ('Rabish'), ('Tools');\nSELECT * FROM items;\n",
+        "main.lua" to "print('Hello from Rabish Lua!')\n",
     )
 
     companion object {

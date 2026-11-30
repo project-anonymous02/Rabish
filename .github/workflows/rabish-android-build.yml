@@ -58,9 +58,6 @@ jobs:
         run: |
           test -s mozconfig
           cp mozconfig "$RUNNER_TEMP/rabish-android.mozconfig"
-          # Chaquopy's pinned plugin and Python runtime are not in Mozilla's preseeded Maven mirror.
-          grep -q 'repo.maven.apache.org/maven2' "$RUNNER_TEMP/rabish-android.mozconfig" || \
-            echo 'export GRADLE_MAVEN_REPOSITORIES="${GRADLE_MAVEN_REPOSITORIES},https://repo.maven.apache.org/maven2/"' >> "$RUNNER_TEMP/rabish-android.mozconfig"
           grep -q -- '--enable-android-subproject=fenix' "$RUNNER_TEMP/rabish-android.mozconfig" || echo 'ac_add_options --enable-android-subproject=fenix' >> "$RUNNER_TEMP/rabish-android.mozconfig"
           grep -q -- '--with-branding=mobile/android/branding/nightly' "$RUNNER_TEMP/rabish-android.mozconfig" || echo 'ac_add_options --with-branding=mobile/android/branding/nightly' >> "$RUNNER_TEMP/rabish-android.mozconfig"
           echo "MOZCONFIG=$RUNNER_TEMP/rabish-android.mozconfig" >> "$GITHUB_ENV"

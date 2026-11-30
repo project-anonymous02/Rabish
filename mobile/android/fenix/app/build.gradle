@@ -468,6 +468,8 @@ nimbus {
 }
 
 dependencies {
+    // Sandboxed Lua 5.2-compatible interpreter (JME profile has no Java bridge).
+    implementation("org.luaj:luaj-jme:3.0.2")
     // Embedded interpreter for bounded standalone JavaScript tools.
     implementation("org.mozilla:rhino:1.7.15")
     implementation project(':components:browser-engine-gecko')

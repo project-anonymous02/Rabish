@@ -57,7 +57,7 @@ class RabishToolsStoreTest {
 
         assertNotNull(loaded)
         assertNull(loaded?.files?.get("main.js"))
-        assertEquals(setOf("index.html", "style.css", "main.py"), loaded?.files?.keys)
+        assertEquals(setOf("index.html", "style.css", "main.py", "main.sql", "main.lua"), loaded?.files?.keys)
     }
 
     @Test

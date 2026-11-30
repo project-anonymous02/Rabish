@@ -226,6 +226,90 @@ internal fun RabishToolsOverlay() {
         }
     }
 
+    fun runLuaScript(tool: RabishToolsStore.Tool) {
+        val candidate = selectedFile.takeIf { it.endsWith(".lua", ignoreCase = true) } ?: "main.lua"
+        val source = tool.files[candidate]
+        if (source == null) {
+            consoleOutput = "File Lua tidak ditemukan. Buat main.lua atau pilih file .lua."
+            tab = EditorTab.CONSOLE
+            return
+        }
+        scope.launch {
+            isExecuting = true
+            tab = EditorTab.CONSOLE
+            consoleOutput = "Menjalankan $candidate dengan LuaJ..."
+            val result = runCatching {
+                withContext(RabishToolsCpuBudget.dispatcher) {
+                    val runtimeRoot = File(context.cacheDir, "rabish-lua/${tool.id}")
+                    val assetsDir = File(runtimeRoot, "assets")
+                    assetsDir.deleteRecursively()
+                    check(assetsDir.mkdirs())
+                    tool.binaryFiles.filterKeys { it.startsWith("assets/") }.forEach { (path, bytes) ->
+                        val target = File(runtimeRoot, path)
+                        check(target.canonicalPath.startsWith(runtimeRoot.canonicalPath + File.separator))
+                        target.parentFile?.mkdirs()
+                        target.writeBytes(bytes)
+                    }
+                    RabishLuaRuntime.execute(source, assetsDir)
+                }
+            }
+            var assetPersistenceError: String? = null
+            var savedAssetCount = 0
+            if (result.isSuccess) {
+                val runtimeRoot = File(context.cacheDir, "rabish-lua/${tool.id}")
+                val assets = File(runtimeRoot, "assets")
+                val downloaded = assets.walkTopDown().filter { it.isFile }.associate { file ->
+                    "assets/${file.relativeTo(assets).invariantSeparatorsPath}" to file.readBytes()
+                }
+                savedAssetCount = downloaded.size
+                if (downloaded.isNotEmpty()) {
+                    val persisted = runCatching {
+                        withContext(Dispatchers.IO) {
+                            val merged = tool.binaryFiles + downloaded
+                            store.save(tool.copy(binaryFiles = merged, fileNames = (tool.files.keys + merged.keys).distinct()))
+                            store.get(tool.id)?.let { selected = it }
+                        }
+                    }
+                    assetPersistenceError = persisted.exceptionOrNull()?.message
+                }
+            }
+            consoleOutput = result.fold({ it.formatted() }, { "Lua runtime error: ${it.message}" })
+            status = when {
+                result.isFailure -> "Lua gagal: ${result.exceptionOrNull()?.message}"
+                !result.getOrThrow().succeeded -> "Lua berhenti dengan error atau batas waktu."
+                assetPersistenceError != null -> "Lua selesai, tetapi asset gagal disimpan: $assetPersistenceError"
+                savedAssetCount > 0 -> "Lua selesai. $savedAssetCount asset disimpan otomatis."
+                else -> "Lua selesai."
+            }
+            isExecuting = false
+        }
+    }
+
+    fun runSqlScript(tool: RabishToolsStore.Tool) {
+        val candidate = selectedFile.takeIf { it.endsWith(".sql", ignoreCase = true) } ?: "main.sql"
+        val source = tool.files[candidate]
+        if (source == null) {
+            consoleOutput = "File SQL tidak ditemukan. Buat main.sql atau pilih file .sql."
+            tab = EditorTab.CONSOLE
+            return
+        }
+        scope.launch {
+            isExecuting = true
+            tab = EditorTab.CONSOLE
+            consoleOutput = "Menjalankan $candidate dengan SQLite..."
+            val result = runCatching {
+                withContext(RabishToolsCpuBudget.dispatcher) { RabishSqlRuntime.execute(source) }
+            }
+            consoleOutput = result.fold({ it.formatted() }, { "SQL runtime error: ${it.message}" })
+            status = when {
+                result.isFailure -> "SQL gagal: ${result.exceptionOrNull()?.message}"
+                !result.getOrThrow().succeeded -> "SQL berhenti dengan error."
+                else -> "SQL selesai. Database bersifat in-memory dan akan direset pada eksekusi berikutnya."
+            }
+            isExecuting = false
+        }
+    }
+
     fun openEditor(tool: RabishToolsStore.Tool) {
         scope.launch {
             val loaded = withContext(Dispatchers.IO) { store.get(tool.id) }
@@ -389,6 +473,8 @@ internal fun RabishToolsOverlay() {
                                 onAddFile = { newFileName = ""; newFileDialog = true },
                                 onRunScript = { runJavaScript(tool) },
                                 onRunPython = { runPythonScript(tool) },
+                                onRunSql = { runSqlScript(tool) },
+                                onRunLua = { runLuaScript(tool) },
                                 onImportFiles = { filesImportLauncher.launch(arrayOf("*/*")) },
                                 onSave = {
                                     scope.launch {
@@ -480,6 +566,8 @@ internal fun RabishToolsOverlay() {
                             "html", "htm" -> "<!doctype html>\n<html><body></body></html>\n"
                             "css" -> "/* Styles */\n"
                             "py" -> "# Python tool source\n"
+                            "sql" -> "-- SQLite tool source\n"
+                            "lua" -> "-- Lua tool source\n"
                             "c", "h", "cpp", "hpp" -> "// Native source; compilation is not enabled yet.\n"
                             else -> "// New source file\n"
                         }
@@ -563,6 +651,8 @@ private fun EditorScreen(
     onAddFile: () -> Unit,
     onRunScript: () -> Unit,
     onRunPython: () -> Unit,
+    onRunSql: () -> Unit,
+    onRunLua: () -> Unit,
     onImportFiles: () -> Unit,
     onSave: () -> Unit,
 ) {
@@ -631,14 +721,16 @@ private fun EditorScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Button(onClick = onRunScript, enabled = !isExecuting) { Text("Jalankan JS") }
                     OutlinedButton(onClick = onRunPython, enabled = !isExecuting) { Text("Jalankan Python") }
+                    OutlinedButton(onClick = onRunSql, enabled = !isExecuting) { Text("Jalankan SQL") }
+                    OutlinedButton(onClick = onRunLua, enabled = !isExecuting) { Text("Jalankan Lua") }
                 }
                 Text(consoleOutput, fontFamily = FontFamily.Monospace, fontSize = 11.sp,
                     modifier = Modifier.weight(1f).fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(6.dp)).padding(8.dp))
-                Text("JS: download(url, filename, sha256?) · Python: rabish.download(url, filename, sha256=...). Asset otomatis masuk folder assets/.", fontSize = 10.sp,
+                Text("JS/Lua: download(url, filename, sha256?) · Python: rabish.download(url, filename, sha256=...). Asset otomatis masuk assets/.", fontSize = 10.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("Runtime eksekusi aktif: JavaScript dan Python 3.11. Bahasa lain masih memerlukan engine/compiler masing-masing.", fontSize = 10.sp,
+                Text("Runtime aktif: JavaScript, Python 3.11, SQLite SQL, dan Lua 5.2-compatible. Bahasa lain masih memerlukan engine/compiler masing-masing.", fontSize = 10.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("Hanya jalankan kode yang dipercaya. Python berjalan di proses aplikasi; timeout best-effort, bukan sandbox keras.", fontSize = 10.sp,
+                Text("Hanya jalankan kode yang dipercaya. Runtime berjalan di proses aplikasi; Python timeout best-effort, bukan isolasi OS.", fontSize = 10.sp,
                     color = MaterialTheme.colorScheme.error)
                 Spacer(Modifier.height(8.dp))
                 Text("CPU budget", fontWeight = FontWeight.SemiBold)
