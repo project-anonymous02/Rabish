@@ -69,7 +69,7 @@ class GleanMetricsService(
 
     override fun start() {
         logger.debug("Enabling Glean.")
-        // Initialization of Glean already happened in FenixApplication.
+        // Initialization of Glean already happened in RabishApplication.
         Glean.setCollectionEnabled(true)
 
         if (initialized) return

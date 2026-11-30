@@ -20,15 +20,15 @@ import java.util.Locale
 import mozilla.components.compose.base.theme.layout.AcornWindowSize
 import mozilla.components.support.base.log.logger.Logger
 import mozilla.components.support.locale.LocaleManager
-import org.mozilla.fenix.FenixApplication
+import org.mozilla.fenix.RabishApplication
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.Components
 import org.mozilla.fenix.components.toolbar.ToolbarPosition
 import org.mozilla.fenix.settings.advanced.getSelectedLocale
 
 /** Get the BrowserApplication object from a context. */
-val Context.application: FenixApplication
-    get() = applicationContext as FenixApplication
+val Context.application: RabishApplication
+    get() = applicationContext as RabishApplication
 
 /** Get the requireComponents of this application. */
 val Context.components: Components

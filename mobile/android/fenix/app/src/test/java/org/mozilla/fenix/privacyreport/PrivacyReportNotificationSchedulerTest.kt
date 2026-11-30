@@ -71,7 +71,7 @@ class PrivacyReportNotificationSchedulerTest {
                 settings = settings,
             )
 
-        // The default WorkManager instance doesn't go through FenixApplication's
+        // The default WorkManager instance doesn't go through RabishApplication's
         // Configuration.Provider in this test environment, so scheduling the
         // PrivacyReportNotificationWorker needs its own WorkerFactory wiring to be able to
         // actually construct the worker.

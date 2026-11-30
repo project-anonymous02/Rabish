@@ -64,11 +64,11 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-class FenixApplicationTest {
+class RabishApplicationTest {
 
     @get:Rule val gleanTestRule = FenixGleanTestRule(ApplicationProvider.getApplicationContext())
 
-    private lateinit var application: FenixApplication
+    private lateinit var application: RabishApplication
     private lateinit var browsersCache: BrowsersCache
     private lateinit var mozillaProductDetector: MozillaProductDetector
     private lateinit var browserStore: BrowserStore

@@ -36,7 +36,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mozilla.fenix.FenixApplication
+import org.mozilla.fenix.RabishApplication
 import org.mozilla.fenix.HomeActivity
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.AppStore
@@ -55,7 +55,7 @@ class BrowserFragmentTest {
     private lateinit var browserFragment: BrowserFragment
     private lateinit var view: View
     private lateinit var homeActivity: HomeActivity
-    private lateinit var fenixApplication: FenixApplication
+    private lateinit var fenixApplication: RabishApplication
     private lateinit var context: Context
 
     private lateinit var resources: Resources

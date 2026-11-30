@@ -25,7 +25,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mozilla.experiments.nimbus.NimbusEventStore
-import org.mozilla.fenix.FenixApplication
+import org.mozilla.fenix.RabishApplication
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.toolbar.ToolbarPosition
 import org.mozilla.fenix.utils.Settings
@@ -70,13 +70,13 @@ class ContextTest {
 
     @Test
     fun `GIVEN context WHEN seeking application of context THEN send back application context`() {
-        val expectedAppValue = ApplicationProvider.getApplicationContext<FenixApplication>()
+        val expectedAppValue = ApplicationProvider.getApplicationContext<RabishApplication>()
         assertEquals(expectedAppValue, testContext.application)
     }
 
     @Test
     fun `GIVEN context WHEN requiring components THEN send back application components`() {
-        val expectedComponentsValue = ApplicationProvider.getApplicationContext<FenixApplication>().components
+        val expectedComponentsValue = ApplicationProvider.getApplicationContext<RabishApplication>().components
         assertEquals(expectedComponentsValue, testContext.components)
     }
 
@@ -105,7 +105,7 @@ class ContextTest {
     fun `GIVEN theme wrapper context without activity base context WHEN make it an activity THEN return null`() {
         val mockThemeWrapper =
             mockk<ContextThemeWrapper> {
-                every { baseContext } returns mockk<FenixApplication>()
+                every { baseContext } returns mockk<RabishApplication>()
             }
         val mockContext: Context = mockThemeWrapper
         assertNull(mockContext.asActivity())

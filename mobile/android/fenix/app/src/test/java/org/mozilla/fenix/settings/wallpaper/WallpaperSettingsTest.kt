@@ -30,7 +30,7 @@ class WallpaperSettingsTest {
 
     @Before
     fun setUp() {
-        // FirefoxTheme resolves the theme through FenixApplication, which reads the AppStore.
+        // FirefoxTheme resolves the theme through RabishApplication, which reads the AppStore.
         every { testContext.components.appStore } returns AppStore()
     }
 

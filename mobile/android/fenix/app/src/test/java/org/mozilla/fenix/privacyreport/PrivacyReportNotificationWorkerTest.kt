@@ -90,7 +90,7 @@ class PrivacyReportNotificationWorkerTest {
         shadowOf(testContext.getSystemService(NotificationManager::class.java) as NotificationManager)
             .setNotificationsEnabled(true)
 
-        // The default WorkManager instance doesn't go through FenixApplication's
+        // The default WorkManager instance doesn't go through RabishApplication's
         // Configuration.Provider in this test environment, so schedule()/cancel() need their own
         // WorkerFactory wiring to be able to actually construct the worker.
         val configuration =

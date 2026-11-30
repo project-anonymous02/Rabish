@@ -156,7 +156,7 @@ private const val BYTES_TO_MEGABYTES_CONVERSION = 1024.0 * 1024.0
  * initializes [Glean] in fenix builds and setup [Megazord] in the main process.
  */
 @Suppress("Registered", "TooManyFunctions", "LargeClass")
-open class FenixApplication : Application(), Provider, ThemeProvider {
+open class RabishApplication : Application(), Provider, ThemeProvider {
     init {
         // [TIMER] Record startup timestamp as early as reasonable with some degree of consistency.
         //
@@ -171,7 +171,7 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
         StartupTimeline.onApplicationInit()
     }
 
-    private val logger = Logger("FenixApplication")
+    private val logger = Logger("RabishApplication")
 
     /**
      * A [CoroutineScope] tied to the application's lifecycle.
@@ -567,7 +567,7 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
                 components.settings.deleteReportSiteDomainsDataStoreIfNeeded()
 
                 CollectionsToTabGroupsMigrationWorker.enqueueIfNeeded(
-                    context = this@FenixApplication,
+                    context = this@RabishApplication,
                     collectionsMigrationRepository = components.collectionsMigrationRepository,
                 )
             }
@@ -625,7 +625,7 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
     private fun queuePublishSearchBarWidgetPreviews(queue: RunWhenReadyQueue) =
         runOnVisualCompleteness(queue) {
             applicationScope.launch(ioDispatcher) {
-                SearchBarWidgetPreviews.publishIfNeeded(this@FenixApplication)
+                SearchBarWidgetPreviews.publishIfNeeded(this@RabishApplication)
             }
         }
 

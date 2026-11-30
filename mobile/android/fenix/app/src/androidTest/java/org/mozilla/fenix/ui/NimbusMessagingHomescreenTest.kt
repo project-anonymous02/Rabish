@@ -14,7 +14,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.mozilla.experiments.nimbus.Res
-import org.mozilla.fenix.FenixApplication
+import org.mozilla.fenix.RabishApplication
 import org.mozilla.fenix.components.appstate.AppAction
 import org.mozilla.fenix.helpers.FenixTestRule
 import org.mozilla.fenix.helpers.HomeActivityIntentTestRule
@@ -99,7 +99,7 @@ class NimbusMessagingHomescreenTest {
             )
         }
         // refresh message store
-        val application = (composeTestRule.activity.application as FenixApplication)
+        val application = (composeTestRule.activity.application as RabishApplication)
         application.restoreMessaging()
         // restoreMessaging() dispatches Restore, which loads messages on Dispatchers.IO.
         // Wait for UpdateMessages to land before re-evaluating, so getNextMessage sees

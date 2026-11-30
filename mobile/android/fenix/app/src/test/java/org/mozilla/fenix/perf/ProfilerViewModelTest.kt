@@ -35,7 +35,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mozilla.fenix.FenixApplication
+import org.mozilla.fenix.RabishApplication
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.Components
 import org.robolectric.RobolectricTestRunner
@@ -66,7 +66,7 @@ class ProfilerViewModelTest {
         MockKAnnotations.init(this, relaxUnitFun = true)
         context = ApplicationProvider.getApplicationContext()
         shadowApplication = shadowOf(context as Application)
-        val mockFenixApplicationContext = mockk<FenixApplication>(relaxed = true)
+        val mockRabishApplicationContext = mockk<RabishApplication>(relaxed = true)
 
         // Forward service calls from the mock to the real context for Robolectric to track.
         every { mockApplication.startForegroundService(any()) } answers
@@ -78,12 +78,12 @@ class ProfilerViewModelTest {
                 context.startService(firstArg())
             }
 
-        // Extension function Context.components requires applicationContext to be FenixApplication
-        every { mockFenixApplicationContext.components } returns mockComponents
-        every { mockApplication.applicationContext } returns mockFenixApplicationContext
-        every { mockFenixApplicationContext.getSystemService(any()) } returns
+        // Extension function Context.components requires applicationContext to be RabishApplication
+        every { mockRabishApplicationContext.components } returns mockComponents
+        every { mockApplication.applicationContext } returns mockRabishApplicationContext
+        every { mockRabishApplicationContext.getSystemService(any()) } returns
             context.getSystemService(Context.CLIPBOARD_SERVICE)
-        every { mockFenixApplicationContext.cacheDir } returns context.cacheDir
+        every { mockRabishApplicationContext.cacheDir } returns context.cacheDir
 
         // Set up component chain: components -> core -> engine -> profiler
         every { mockComponents.core.engine } returns mockEngine

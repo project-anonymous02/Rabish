@@ -18,7 +18,7 @@
 
     <application
         tools:replace="android:name"
-        android:name="org.mozilla.fenix.FenixApplication">
+        android:name="org.mozilla.fenix.RabishApplication">
 
         <activity android:name="androidx.activity.ComponentActivity" />
     </application>

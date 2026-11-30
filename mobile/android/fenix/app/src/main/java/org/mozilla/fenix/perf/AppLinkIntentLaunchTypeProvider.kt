@@ -52,7 +52,7 @@ class AppLinkIntentLaunchTypeProvider(private val startReasonProvider: AppStartR
      * - WARM: The process is alive but the target activity will be created fresh. Example: a WorkManager job started
      *   the process (NON_ACTIVITY) without creating any activity; later an app-link arrives. At this point,
      *   GeckoRuntime may already be initialized via [mozilla.components.concept.engine.Engine.warmUp] in
-     *   [org.mozilla.fenix.FenixApplication.onCreate] and Gecko libraries may have begun loading.
+     *   [org.mozilla.fenix.RabishApplication.onCreate] and Gecko libraries may have begun loading.
      *
      * - HOT: The process is alive and an existing instance of the target activity is reused (no new activity instance
      *   is created).

@@ -18,7 +18,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import org.mozilla.fenix.FenixApplication
+import org.mozilla.fenix.RabishApplication
 import org.mozilla.fenix.ext.application
 
 internal class FirstSessionMetricsServiceTest {
@@ -28,7 +28,7 @@ internal class FirstSessionMetricsServiceTest {
         val mockedPackageManager: PackageManager = mockk(relaxed = true)
         mockedPackageManager.configureMockInstallSourcePackage()
 
-        val mockedApplication: FenixApplication = mockk(relaxed = true)
+        val mockedApplication: RabishApplication = mockk(relaxed = true)
         every { mockedApplication.packageManager } returns mockedPackageManager
 
         val mockedContext: Context = mockk(relaxed = true)
@@ -71,7 +71,7 @@ internal class FirstSessionMetricsServiceTest {
         val testPackageName = "test R"
         mockedPackageManager.mockInstallSourcePackageForBuildMinR(testPackageName)
 
-        val mockedApplication: FenixApplication = mockk(relaxed = true)
+        val mockedApplication: RabishApplication = mockk(relaxed = true)
         every { mockedApplication.packageManager } returns mockedPackageManager
 
         val mockedContext: Context = mockk(relaxed = true)
@@ -92,7 +92,7 @@ internal class FirstSessionMetricsServiceTest {
         every { mockedPackageManager.getInstallSourceInfo(any()).installingPackageName } throws
             PackageManager.NameNotFoundException()
 
-        val mockedApplication: FenixApplication = mockk(relaxed = true)
+        val mockedApplication: RabishApplication = mockk(relaxed = true)
         every { mockedApplication.packageManager } returns mockedPackageManager
 
         val mockedContext: Context = mockk(relaxed = true)
@@ -113,7 +113,7 @@ internal class FirstSessionMetricsServiceTest {
         val testPackageName = "test > R"
         mockedPackageManager.mockInstallSourcePackageForBuildMinR(testPackageName)
 
-        val mockedApplication: FenixApplication = mockk(relaxed = true)
+        val mockedApplication: RabishApplication = mockk(relaxed = true)
         every { mockedApplication.packageManager } returns mockedPackageManager
 
         val mockedContext: Context = mockk(relaxed = true)
@@ -134,7 +134,7 @@ internal class FirstSessionMetricsServiceTest {
         every { mockedPackageManager.getInstallSourceInfo(any()).installingPackageName } throws
             PackageManager.NameNotFoundException()
 
-        val mockedApplication: FenixApplication = mockk(relaxed = true)
+        val mockedApplication: RabishApplication = mockk(relaxed = true)
         every { mockedApplication.packageManager } returns mockedPackageManager
 
         val mockedContext: Context = mockk(relaxed = true)
@@ -155,7 +155,7 @@ internal class FirstSessionMetricsServiceTest {
         val testPackageName = "test < R"
         mockedPackageManager.mockInstallSourcePackageForBuildMaxQ(testPackageName)
 
-        val mockedApplication: FenixApplication = mockk(relaxed = true)
+        val mockedApplication: RabishApplication = mockk(relaxed = true)
         every { mockedApplication.packageManager } returns mockedPackageManager
 
         val mockedContext: Context = mockk(relaxed = true)
@@ -176,7 +176,7 @@ internal class FirstSessionMetricsServiceTest {
         @Suppress("DEPRECATION")
         every { mockedPackageManager.getInstallerPackageName(any()) } throws IllegalArgumentException()
 
-        val mockedApplication: FenixApplication = mockk(relaxed = true)
+        val mockedApplication: RabishApplication = mockk(relaxed = true)
         every { mockedApplication.packageManager } returns mockedPackageManager
 
         val mockedContext: Context = mockk(relaxed = true)

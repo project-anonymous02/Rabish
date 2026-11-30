@@ -18,7 +18,7 @@ import mozilla.components.feature.syncedtabs.storage.SyncedTabsStorage
 import mozilla.components.service.fxa.manager.FxaAccountManager
 import org.junit.Before
 import org.junit.Test
-import org.mozilla.fenix.FenixApplication
+import org.mozilla.fenix.RabishApplication
 
 class SyncedTabsIntegrationTest {
 
@@ -34,7 +34,7 @@ class SyncedTabsIntegrationTest {
         every { syncedTabsStorage.stop() } just Runs
         every { accountManager.register(any(), owner = any(), autoPause = false) } just Runs
         every { context.applicationContext } returns
-            mockk<FenixApplication> {
+            mockk<RabishApplication> {
                 every { components } returns
                     mockk {
                         every { backgroundServices.syncedTabsStorage } returns syncedTabsStorage

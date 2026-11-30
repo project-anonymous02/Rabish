@@ -14,7 +14,7 @@ import kotlin.test.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
-import org.mozilla.fenix.FenixApplication
+import org.mozilla.fenix.RabishApplication
 import org.mozilla.fenix.components.Core
 import org.mozilla.fenix.ext.application
 import org.mozilla.fenix.ext.components
@@ -35,7 +35,7 @@ class HomeFragmentTest {
         core = mockk(relaxed = true)
         view = mockk(relaxed = true)
 
-        val fenixApplication: FenixApplication = mockk(relaxed = true)
+        val fenixApplication: RabishApplication = mockk(relaxed = true)
 
         homeFragment = spyk(HomeFragment())
 

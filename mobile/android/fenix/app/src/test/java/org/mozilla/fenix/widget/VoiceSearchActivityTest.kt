@@ -27,7 +27,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mozilla.fenix.FenixApplication
+import org.mozilla.fenix.RabishApplication
 import org.mozilla.fenix.GleanMetrics.SearchWidget
 import org.mozilla.fenix.HomeActivity.Companion.OPEN_TO_BROWSER_AND_LOAD
 import org.mozilla.fenix.IntentReceiverActivity
@@ -62,7 +62,7 @@ class VoiceSearchActivityTest {
     }
 
     private fun allowVoiceIntentToResolveActivity() {
-        val context = ApplicationProvider.getApplicationContext<FenixApplication>()
+        val context = ApplicationProvider.getApplicationContext<RabishApplication>()
         val shadowPackageManager = shadowOf(context.packageManager)
         val component = ComponentName("com.test", "Test")
         shadowPackageManager.addActivityIfNotPresent(component)

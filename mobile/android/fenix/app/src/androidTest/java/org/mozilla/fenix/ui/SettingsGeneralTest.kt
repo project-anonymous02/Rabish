@@ -11,7 +11,7 @@ import androidx.preference.R as preferenceR
 import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
-import org.mozilla.fenix.FenixApplication
+import org.mozilla.fenix.RabishApplication
 import org.mozilla.fenix.R
 import org.mozilla.fenix.customannotations.Converted
 import org.mozilla.fenix.customannotations.Critical
@@ -88,7 +88,7 @@ class SettingsGeneralTest {
     @Test
     fun verifyFontSizingChangeTest() {
         // Goes through the settings and changes the default text on a webpage, then verifies if the text has changed.
-        val fenixApp = composeTestRule.activity.applicationContext as FenixApplication
+        val fenixApp = composeTestRule.activity.applicationContext as RabishApplication
         val webpage = mockWebServer.loremIpsumAsset.url
 
         // This value will represent the text size percentage the webpage will scale to. The default value is 100%.

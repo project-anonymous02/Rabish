@@ -10,7 +10,7 @@ import android.app.Application
 import android.content.Context
 import android.os.Bundle
 import mozilla.components.browser.state.selector.privateTabs
-import org.mozilla.fenix.FenixApplication
+import org.mozilla.fenix.RabishApplication
 import org.mozilla.fenix.ext.components
 
 /**
@@ -84,7 +84,7 @@ class VisibilityLifecycleCallback(private val activityManager: ActivityManager?)
          *   otherwise.
          */
         internal fun finishAndRemoveTaskIfInBackground(context: Context): Boolean {
-            return (context.applicationContext as FenixApplication)
+            return (context.applicationContext as RabishApplication)
                 .visibilityLifecycleCallback
                 ?.finishAndRemoveTaskIfInBackground() ?: false
         }

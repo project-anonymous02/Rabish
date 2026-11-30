@@ -7,7 +7,7 @@ import android.util.Log
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.IdlingResource
 import mozilla.components.browser.state.selector.selectedTab
-import org.mozilla.fenix.FenixApplication
+import org.mozilla.fenix.RabishApplication
 import org.mozilla.fenix.helpers.Constants.TAG
 
 /**
@@ -26,7 +26,7 @@ class SessionLoadedIdlingResource : IdlingResource {
     }
 
     override fun isIdleNow(): Boolean {
-        val context = ApplicationProvider.getApplicationContext<FenixApplication>()
+        val context = ApplicationProvider.getApplicationContext<RabishApplication>()
         val selectedTab = context.components.core.store.state.selectedTab
 
         return if (selectedTab?.content?.loading == true) {

@@ -78,7 +78,7 @@ class LensCameraActivityTest {
         // been acknowledged; the opt-out tests below override this.
         every { settings.hasAcceptedGoogleLensFirstRun } returns true
         every { settings.lensCameraLastMode } returns CameraMode.LENS
-        // FirefoxTheme, used by the opt-out sheet, resolves the theme through FenixApplication,
+        // FirefoxTheme, used by the opt-out sheet, resolves the theme through RabishApplication,
         // which reads the AppStore's browsing mode.
         every { testContext.components.appStore } returns AppStore()
         // Read by Snackbar.make, which the upload failure messages use.

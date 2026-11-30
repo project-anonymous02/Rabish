@@ -5,7 +5,7 @@
 package org.mozilla.fenix.helpers
 
 import io.mockk.mockk
-import org.mozilla.fenix.FenixApplication
+import org.mozilla.fenix.RabishApplication
 import org.mozilla.fenix.R
 import org.mozilla.fenix.components.Components
 
@@ -18,7 +18,7 @@ import org.mozilla.fenix.components.Components
  * platform. For example the [glean-native-forUnitTests] package is used for some unit tests, but we don't provide this
  * in the default Application.
  */
-class FenixRobolectricTestApplication : FenixApplication() {
+class FenixRobolectricTestApplication : RabishApplication() {
 
     override fun onCreate() {
         super.onCreate()
