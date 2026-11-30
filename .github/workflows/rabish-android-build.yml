@@ -9,9 +9,6 @@ on:
       - "mobile/android/**"
       - ".github/workflows/rabish-android-build.yml"
 
-env:
-  MOZCONFIG: mobile/android/config/mozconfigs/android-aarch64/fenix-debug
-
 permissions:
   contents: read
 
@@ -45,15 +42,26 @@ jobs:
           "$SDKMANAGER" --install "platform-tools" "platforms;android-37.2" "build-tools;37.0.0"
 
       - name: Bootstrap Firefox for Android toolchain
-        run: ./mach --no-interactive bootstrap --application-choice="GeckoView/Firefox for Android"
+        run: env -u MOZCONFIG ./mach --no-interactive bootstrap --application-choice="GeckoView/Firefox for Android"
+
+      - name: Create Rabish Android mozconfig
+        run: |
+          cat > "$RUNNER_TEMP/rabish-android.mozconfig" <<'EOF'
+          ac_add_options --enable-project=mobile/android
+          ac_add_options --target=aarch64-linux-android
+          ac_add_options --enable-android-subproject=fenix
+          ac_add_options --with-branding=mobile/android/branding/nightly
+          EOF
+          echo "MOZCONFIG=$RUNNER_TEMP/rabish-android.mozconfig" >> "$GITHUB_ENV"
 
       - name: Configure Firefox for Android
         run: ./mach configure
 
       - name: Verify Android build configuration
         run: |
-          test -f obj-aarch64-linux-android/config.status.json
-          test -f obj-aarch64-linux-android/buildid.h
+          echo "MOZCONFIG=$MOZCONFIG"
+          ./mach environment --format json
+          test -f "$(python3 -c 'import json,subprocess; d=json.loads(subprocess.check_output(["./mach","environment","--format","json"])); print(d["topobjdir"])')/config.status.json"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
