@@ -1,88 +1,119 @@
-}æ­º·¿­¦â²h¢[&¾–ù}æõo—ıªİzrZ½¤œ®*m{œºØ¨×švX§z§vX§ƒWâ•ç!jxwx§±êíŠ‰ìû‡^•ëb¢{Êˆ\ÈÛİ\˜ÙHÛÙH›Ü›H\ÈİXš™XİÈH\›\ÈÙˆH[Şš[HX›XÂˆ
-ˆXÙ[œÙK‹ˆ‹ŒˆYˆHÛÜHÙˆHTØ\È›İ\İšX]YÚ]\Âˆ
-ˆš[K[İHØ[ˆØZ[ˆÛ™H]‹ËÛ[Şš[K›Ü™ËÓTÌ‹ŒËˆ
-‹ÂœXÚØYÙHÜ™Ë›[Şš[K™™[š^ÛÛÂ‚š[\ÜÜ™Ë›[Şš[Kš˜]˜\ØÜš\˜\ÙQ[˜İ[Û‚š[\ÜÜ™Ë›[Şš[Kš˜]˜\ØÜš\Û\ÜÔÚ]\‚š[\ÜÜ™Ë›[Şš[Kš˜]˜\ØÜš\ÛÛ^š[\ÜÜ™Ë›[Şš[Kš˜]˜\ØÜš\ÛÛ^˜XİÜBš[\ÜÜ™Ë›[Şš[Kš˜]˜\ØÜš\”ØÜš\X›Bš[\ÜÜ™Ë›[Şš[Kš˜]˜\ØÜš\”ØÜš\X›SØš™Xİš[\Ü˜]˜K][˜ÛÛ˜İ\œ™[•[YU[š]‚‹ÊŠˆ›İ[™Y[‹\›ØÙ\ÜÈ˜]˜TØÜš\[™Ú[™H›Üˆİ[™[Û™HšœÈÛÛÈ
-›İHÙX•šY]È™]šY]ÊKˆ
-‹Âš[\›˜[Øš™Xİ˜Xš\Ú˜]˜TØÜš\[[YHÂˆ]HÛ\ÜÈ™\İ[
-ˆ˜[İİ]ˆİš[™Ëˆ˜[İ\œˆİš[™Ëˆ˜[[\ÙYZ[\ÎˆÛ™Ëˆ˜[[YYİ]ˆ›ÛÛX[ˆH˜[ÙKˆ
-HÂˆ˜[İXØÙYYYˆ›ÛÛX[ˆÙ]
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+package org.mozilla.fenix.tools
 
-HHİ\œ‹š\Ñ[\J
-H	‰ˆ][YYİ]ˆ[ˆ›Ü›X]Y
+import org.mozilla.javascript.BaseFunction
+import org.mozilla.javascript.ClassShutter
+import org.mozilla.javascript.Context
+import org.mozilla.javascript.ContextFactory
+import org.mozilla.javascript.Scriptable
+import org.mozilla.javascript.ScriptableObject
+import java.util.concurrent.TimeUnit
 
-Nˆİš[™ÈHZ[İš[™ÈÂˆ\[™[™J–Ò˜]˜TØÜš\0­È	Ù[\ÙYZ[\ßH\×HŠBˆYˆ
-İİ]š\Ó›İ›[šÊ
-JH\[™[™Jİİ]š[Q[™
+/** Bounded, in-process JavaScript engine for standalone .js tools (not the WebView preview). */
+internal object RabishJavaScriptRuntime {
+    data class Result(
+        val stdout: String,
+        val stderr: String,
+        val elapsedMillis: Long,
+        val timedOut: Boolean = false,
+    ) {
+        val succeeded: Boolean get() = stderr.isEmpty() && !timedOut
+        fun formatted(): String = buildString {
+            appendLine("[JavaScript Â· ${elapsedMillis} ms]")
+            if (stdout.isNotBlank()) appendLine(stdout.trimEnd())
+            if (stderr.isNotBlank()) appendLine("stderr:").appendLine(stderr.trimEnd())
+            if (timedOut) appendLine("Execution stopped: time limit exceeded.")
+            if (stdout.isBlank() && stderr.isBlank() && !timedOut) appendLine("Execution completed (no output).")
+        }.take(MAX_OUTPUT_CHARS)
+    }
 
-JBˆYˆ
-İ\œ‹š\Ó›İ›[šÊ
-JH\[™[™Jœİ\œˆŠK˜\[™[™Jİ\œ‹š[Q[™
+    fun execute(source: String, timeoutMillis: Long = DEFAULT_TIMEOUT_MS): Result {
+        require(source.toByteArray(Charsets.UTF_8).size <= MAX_SOURCE_BYTES) {
+            "Source JavaScript melebihi batas 256 KB."
+        }
+        require(timeoutMillis in 100L..MAX_TIMEOUT_MS) { "Timeout harus berada di antara 100 ms dan 10 detik." }
 
-JBˆYˆ
-[YYİ]
-H\[™[™J‘^Xİ][ÛˆİÜYˆ[YH[Z]^ÙYYYˆŠBˆYˆ
-İİ]š\Ğ›[šÊ
-H	‰ˆİ\œ‹š\Ğ›[šÊ
-H	‰ˆ][YYİ]
-H\[™[™J‘^Xİ][ÛˆÛÛ\]Y
-›Èİ]]
-KˆŠBˆKZÙJPVÓÕUUĞÒT”ÊBˆB‚ˆ[ˆ^Xİ]JÛİ\˜ÙNˆİš[™Ë[Y[İ]Z[\ÎˆÛ™ÈHQUSÕSQSÕUÓTÊNˆ™\İ[Âˆ™\]Z\™JÛİ\˜ÙKĞ]P\œ˜^JÚ\œÙ]Ë•U—Î
-KœÚ^™HHPVÔÓÕTÑWĞ–UTÊHÂˆ”Ûİ\˜ÙH˜]˜TØÜš\Y[XšZH˜]\ÈMˆĞ‹ˆ‚ˆBˆ™\]Z\™J[Y[İ]Z[\È[ˆL‹“PVÕSQSÕUÓTÊHÈ•[Y[İ]\\È™\˜YHH[\˜HL\È[ˆL]ZËˆˆB‚ˆ˜[İ\YHŞ\İ[K›˜[›Õ[YJ
-Bˆ˜[XY[™HHİ\Y
-È[YU[š]“RSTÑPÓÓ‘ËÓ˜[›ÜÊ[Y[İ]Z[\ÊBˆ˜[İ]]H›İ[™Yİ]]
-PVÓÕUUĞÒT”ÊBˆ˜\ˆ[YYİ]H˜[ÙBˆ˜\ˆ\œ›ÜˆHˆ‚‚ˆHÂˆXY[™PÛÛ^˜XİÜJXY[™JK˜Ø[ÈŞO‚ˆ˜[ØÛÜHHŞš[š]ØY™Tİ[™\™Øš™XİÊ
-Bˆ[œİ[İ]]
-ØÛÜKİ]]
-BˆŞ™]˜[X]Tİš[™ÊØÛÜKÛİ\˜ÙKœ˜Xš\Ú]ÛÛšœÈ‹K[
-BˆBˆHØ]Ú
-˜Z[\™Nˆ^Ù\[ÛŠHÂˆ[YYİ]HÙ[™\˜]TÙ\]Y[˜ÙJ˜Z[\™JHÈ]˜Ø]\ÙHK˜[HÈ]\È^Xİ][Û‘XY[™Q^ÙYYYBˆ\œ›ÜˆH
-˜Z[\™K›Y\ÜØYÙHÎˆ˜Z[\™Kš˜]˜PÛ\ÜËœÚ[\S˜[YJKZÙJPVÑT”“Ô—ĞÒT”ÊBˆB‚ˆ™]\›ˆ™\İ[
-ˆİİ]Hİ]]˜[YJ
-Kˆİ\œˆH\œ›Ü‹ˆ[\ÙYZ[\ÈH[YU[š]“S“ÔÑPÓÓ‘ËÓZ[\ÊŞ\İ[K›˜[›Õ[YJ
-HHİ\Y
-Kˆ[YYİ]H[YYİ]ˆ
-BˆB‚ˆš]˜]H[ˆ[œİ[İ]]
-ØÛÜNˆØÜš\X›Kİ]]ˆ›İ[™Yİ]]
-HÂˆ[ˆÙÙÙ\ŠX™[ˆİš[™ÊHHØš™Xİˆ˜\ÙQ[˜İ[ÛŠ
-HÂˆİ™\œšYH[ˆØ[
-ŞˆÛÛ^ØÛÜNˆØÜš\X›K\ÓØšˆØÜš\X›K\™ÜÎˆ\œ˜^O[OÏŠNˆ[OÈÂˆİ]]˜\[™
-\™ÜËš›Ú[•Ôİš[™ÊˆŠHÈÛÛ^Ôİš[™Ê]
-HKX™[
-Bˆ™]\›ˆÛÛ^™Ù][™Yš[™Y˜[YJ
-BˆBˆB‚ˆ˜[ÛÛœÛÛHHŞØš™Xİ
-ØÛÜJBˆØÜš\X›SØš™Xİœ]›Ü\JÛÛœÛÛK›ÙÈ‹ÙÙÙ\ŠˆŠJBˆØÜš\X›SØš™Xİœ]›Ü\JÛÛœÛÛKš[™›È‹ÙÙÙ\ŠˆŠJBˆØÜš\X›SØš™Xİœ]›Ü\JÛÛœÛÛKØ\›ˆ‹ÙÙÙ\Š•ĞT“ˆŠJBˆØÜš\X›SØš™Xİœ]›Ü\JÛÛœÛÛK™\œ›Üˆ‹ÙÙÙ\Š‘T”“ÔˆŠJBˆØÜš\X›SØš™Xİœ]›Ü\JØÛÜK˜ÛÛœÛÛH‹ÛÛœÛÛJBˆØÜš\X›SØš™Xİœ]›Ü\JØÛÜKœš[‹ÙÙÙ\ŠˆŠJBˆB‚ˆš]˜]H[ˆŞØš™Xİ
-ØÛÜNˆØÜš\X›JNˆØÜš\X›HHØÜš\X›SØš™Xİ™Ù]Ü]™[ØÛÜJØÛÜJK›]ÂˆÜ™Ë›[Şš[Kš˜]˜\ØÜš\“˜]]™SØš™Xİ
+        val started = System.nanoTime()
+        val deadline = started + TimeUnit.MILLISECONDS.toNanos(timeoutMillis)
+        val output = BoundedOutput(MAX_OUTPUT_CHARS)
+        var timedOut = false
+        var error = ""
 
-K˜\HÈ\™[ØÛÜHH]È›İİ\HHØÜš\X›SØš™Xİ™Ù]Øš™Xİ›İİ\J]
-HBˆB‚ˆš]˜]HÛ\ÜÈXY[™PÛÛ^˜XİÜJš]˜]H˜[XY[™S˜[›ÜÎˆÛ™ÊHˆÛÛ^˜XİÜJ
-HÂˆİ™\œšYH[ˆXZÙPÛÛ^
+        try {
+            DeadlineContextFactory(deadline).call { cx ->
+                val scope = cx.initSafeStandardObjects()
+                installOutput(scope, output)
+                cx.evaluateString(scope, source, "rabish-tool.js", 1, null)
+            }
+        } catch (failure: ExecutionDeadlineExceeded) {
+            timedOut = true
+            error = failure.message.orEmpty().take(MAX_ERROR_CHARS)
+        } catch (failure: Exception) {
+            error = (failure.message ?: failure.javaClass.simpleName).take(MAX_ERROR_CHARS)
+        }
 
-NˆÛÛ^Hİ\\‹›XZÙPÛÛ^
+        return Result(
+            stdout = output.value(),
+            stderr = error,
+            elapsedMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started),
+            timedOut = timedOut,
+        )
+    }
 
-K˜\HÂˆÜ[Z^˜][Û“]™[HLHËÈ[\œ™]\ˆ[ÙH[˜X›\È[œİXİ[Û‹XYÙ]Ø[˜XÚÜË‚ˆ[™İXYÙU™\œÚ[ÛˆHÛÛ^•‘T”ÒSÓ—ÑTÍ‚ˆ[œİXİ[Û“ØœÙ\™\•™\ÚÛHS”Õ•PÕSÓ—ĞÒPÒ×ÒS•T•SˆÛ\ÜÔÚ]\ˆHÛ\ÜÔÚ]\ˆÈ˜[ÙHHËÈ›È˜]˜HXÚØYÙKØÛ\ÜÈXØÙ\ÜÈœ›ÛH\Ù\ˆØÜš\Ë‚ˆB‚ˆİ™\œšYH[ˆØœÙ\™R[œİXİ[ÛÛİ[
-ÛÛ^ˆÛÛ^[œİXİ[ÛÛİ[ˆ[
-HÂˆYˆ
-™XY˜İ\œ™[™XY
+    private fun installOutput(scope: Scriptable, output: BoundedOutput) {
+        fun logger(label: String) = object : BaseFunction() {
+            override fun call(cx: Context, scope: Scriptable, thisObj: Scriptable, args: Array<Any?>): Any? {
+                output.append(args.joinToString(" ") { Context.toString(it) }, label)
+                return Context.getUndefinedValue()
+            }
+        }
 
-Kš\Ò[\œ\YŞ\İ[K›˜[›Õ[YJ
-HHXY[™S˜[›ÜÊHÂˆ›İÈ^Xİ][Û‘XY[™Q^ÙYYY
+        val console = cxObject(scope)
+        ScriptableObject.putProperty(console, "log", logger(""))
+        ScriptableObject.putProperty(console, "info", logger(""))
+        ScriptableObject.putProperty(console, "warn", logger("WARN"))
+        ScriptableObject.putProperty(console, "error", logger("ERROR"))
+        ScriptableObject.putProperty(scope, "console", console)
+        ScriptableObject.putProperty(scope, "print", logger(""))
+    }
 
-BˆBˆBˆB‚ˆš]˜]HÛ\ÜÈ^Xİ][Û‘XY[™Q^ÙYYYˆ[[YQ^Ù\[ÛŠ‘^Xİ][Ûˆ[YH[Z]^ÙYYYˆŠB‚ˆš]˜]HÛ\ÜÈ›İ[™Yİ]]
-š]˜]H˜[[Z]ˆ[
-HÂˆš]˜]H˜[Y™™\ˆHİš[™ĞZ[\Š
-BˆŞ[˜Ú›Ûš^™Y[ˆ\[™
-Y\ÜØYÙNˆİš[™ËX™[ˆİš[™ÊHÂˆYˆ
-Y™™\‹›[™İH[Z]
-H™]\›‚ˆ˜[[™HH
-Yˆ
-X™[š\Ñ[\J
-JHˆˆ[ÙH–ÉX™[HŠH
-ÈY\ÜØYÙH
-È—ˆ‚ˆY™™\‹˜\[™
-[™KZÙJ[Z]HY™™\‹›[™İ
-JBˆBˆŞ[˜Ú›Ûš^™Y[ˆ˜[YJ
-Nˆİš[™ÈHY™™\‹Ôİš[™Ê
-BˆB‚ˆš]˜]HÛÛœİ˜[QUSÕSQSÕUÓTÈH×Ìˆš]˜]HÛÛœİ˜[PVÕSQSÕUÓTÈHLÌˆš]˜]HÛÛœİ˜[PVÔÓÕTÑWĞ–UTÈHMˆ
-ˆLˆš]˜]HÛÛœİ˜[PVÓÕUUĞÒT”ÈHÌˆ
-ˆLˆš]˜]HÛÛœİ˜[PVÑT”“Ô—ĞÒT”ÈH
-ˆLˆš]˜]HÛÛœİ˜[S”Õ•PÕSÓ—ĞÒPÒ×ÒS•T•SHLÌŸB
+    private fun cxObject(scope: Scriptable): Scriptable = ScriptableObject.getTopLevelScope(scope).let {
+        org.mozilla.javascript.NativeObject().apply { parentScope = it; prototype = ScriptableObject.getObjectPrototype(it) }
+    }
+
+    private class DeadlineContextFactory(private val deadlineNanos: Long) : ContextFactory() {
+        override fun makeContext(): Context = super.makeContext().apply {
+            optimizationLevel = -1 // Interpreter mode enables instruction-budget callbacks.
+            languageVersion = Context.VERSION_ES6
+            instructionObserverThreshold = INSTRUCTION_CHECK_INTERVAL
+            classShutter = ClassShutter { false } // No Java package/class access from user scripts.
+        }
+
+        override fun observeInstructionCount(context: Context, instructionCount: Int) {
+            if (Thread.currentThread().isInterrupted || System.nanoTime() >= deadlineNanos) {
+                throw ExecutionDeadlineExceeded()
+            }
+        }
+    }
+
+    private class ExecutionDeadlineExceeded : Error("Execution time limit exceeded.")
+
+    private class BoundedOutput(private val limit: Int) {
+        private val buffer = StringBuilder()
+        @Synchronized fun append(message: String, label: String) {
+            if (buffer.length >= limit) return
+            val line = (if (label.isEmpty()) "" else "[$label] ") + message + "\n"
+            buffer.append(line.take(limit - buffer.length))
+        }
+        @Synchronized fun value(): String = buffer.toString()
+    }
+
+    private const val DEFAULT_TIMEOUT_MS = 3_000L
+    private const val MAX_TIMEOUT_MS = 10_000L
+    private const val MAX_SOURCE_BYTES = 256 * 1024
+    private const val MAX_OUTPUT_CHARS = 32 * 1024
+    private const val MAX_ERROR_CHARS = 4 * 1024
+    private const val INSTRUCTION_CHECK_INTERVAL = 10_000
+}

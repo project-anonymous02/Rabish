@@ -21,6 +21,12 @@ class RabishJavaScriptRuntimeTest {
         assertFalse(result.succeeded)
     }
 
+    @Test fun scriptCannotCatchAndIgnoreExecutionDeadline() {
+        val result = RabishJavaScriptRuntime.execute("try { while (true) {} } catch (error) { console.log('caught'); }", timeoutMillis = 150)
+        assertTrue(result.timedOut)
+        assertFalse(result.stdout.contains("caught"))
+    }
+
     @Test fun doesNotExposeJavaRuntimeClasses() {
         val result = RabishJavaScriptRuntime.execute("console.log(typeof Packages, typeof Java, typeof java);")
         assertTrue(result.succeeded)
