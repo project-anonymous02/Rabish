@@ -46,21 +46,40 @@ internal class RabishToolsStore(context: Context) {
         require(tool.entry in tool.files) { "Entry file tidak ditemukan." }
         val dir = directory(tool.id)
         if (!dir.exists()) {
-            val existing = root.listFiles().orEmpty().count { it.isDirectory && !it.name.startsWith(".import-") }
+            val existing = root.listFiles().orEmpty().count { it.isDirectory && !it.name.startsWith(".") }
             require(existing < MAX_TOOLS) { "Maksimal $MAX_TOOLS tools." }
-            check(dir.mkdirs())
         }
-        tool.files.forEach { (path, content) ->
-            val target = File(dir, path)
-            check(target.canonicalPath.startsWith(dir.canonicalPath + File.separator))
-            target.parentFile?.mkdirs()
-            target.writeText(content, Charsets.UTF_8)
+
+        // Build a complete replacement beside the current project, then swap directories.
+        // This prevents removed files from lingering and avoids half-written projects if I/O fails.
+        val staging = File(root, ".save-" + UUID.randomUUID())
+        val backup = File(root, ".backup-" + UUID.randomUUID())
+        var committed = false
+        try {
+            check(staging.mkdirs())
+            tool.files.forEach { (path, content) ->
+                val target = File(staging, path)
+                check(target.canonicalPath.startsWith(staging.canonicalPath + File.separator))
+                target.parentFile?.mkdirs()
+                target.writeText(content, Charsets.UTF_8)
+            }
+            File(staging, MANIFEST).writeText(
+                JSONObject().put("schemaVersion", 1).put("id", tool.id).put("name", tool.name)
+                    .put("description", tool.description).put("entry", tool.entry).toString(2),
+                Charsets.UTF_8,
+            )
+
+            if (dir.exists()) check(dir.renameTo(backup)) { "Project lama tidak dapat diamankan." }
+            if (!staging.renameTo(dir)) {
+                if (backup.exists()) check(backup.renameTo(dir)) { "Project lama gagal dipulihkan." }
+                error("Project baru tidak dapat dipasang.")
+            }
+            committed = true
+        } finally {
+            staging.deleteRecursively()
+            if (committed) backup.deleteRecursively()
+            else if (backup.exists() && !dir.exists()) backup.renameTo(dir)
         }
-        File(dir, MANIFEST).writeText(
-            JSONObject().put("schemaVersion", 1).put("id", tool.id).put("name", tool.name)
-                .put("description", tool.description).put("entry", tool.entry).toString(2),
-            Charsets.UTF_8,
-        )
     }
 
     fun duplicate(id: String): Tool {
