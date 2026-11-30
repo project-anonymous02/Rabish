@@ -9,6 +9,7 @@ import static org.mozilla.conventions.BuildConfigKt.getBuildId
 
 plugins {
     id 'com.android.application'
+    id 'com.chaquo.python'
     id 'org.mozilla.conventions.zip-test-reports'
     id 'org.mozilla.android-test-keep-rules'
     id 'org.mozilla.nimbus-gradle-plugin'
@@ -21,6 +22,12 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.protobuf.plugin)
+}
+
+chaquopy {
+    defaultConfig {
+        version = "3.11"
+    }
 }
 
 // The OSS-licenses plugin is only needed for shipping builds, so skip it during
@@ -51,6 +58,9 @@ android {
         applicationId "com.rabish.app"
         minSdk config.minSdkVersion
         targetSdk config.targetSdkVersion
+        ndk {
+            abiFilters 'armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'
+        }
         versionCode 1
         versionName Config.generateDebugVersionName()
         vectorDrawables.useSupportLibrary = true
@@ -642,5 +652,196 @@ dependencies {
     // Declares androidx.activity.ComponentActivity in the app under test, which the host-less
     // Compose rules launch. Only added when building a non-debug variant for UI tests, so that
     // it never reaches a shipping build.
-    if (project.hasProperty("testBuildType"*‹­¦ëm®éÜj×~ée¢ëiºÛ½çm£ù§·÷â•ë?r‰©¢È¨þ‹­¦ëm«!‚V²×hºÛqµ§q«š{~)^³÷(šš,ŠèºÚn·öÚ²%iÛ-v‹­·m¢øžÂØ^~ée¢ëiºÚ+ºÇ¡y§g×M?š{~)^³÷(šš,ŠèºÚn·öÚ²%iÛ-v‹­·µ¨¥Ÿ]4þiíýø¥zÏÜ¢jh²*?¢ëiºßÛjÈ`•§lµÚ.¶Üm¶‹â{
-Z®Û(~+
+    if (project.hasProperty("testBuildType") && project.property("testBuildType") != "debug") {
+        addProvider("${project.property('testBuildType')}Implementation", libs.androidx.compose.ui.test.manifest)
+    }
+
+    // Exclude Mockito to prevent classpath conflicts with MockK in tests.
+    testImplementation (project(':components:support-test')) {
+        exclude group: 'org.mockito'
+    }
+    testImplementation project(':components:support-test-fakes')
+    testImplementation project(':components:support-test-libstate')
+    testImplementation testFixtures(project(':components:support-utils'))
+    testImplementation testFixtures(project(':components:feature-tabgroups-storage'))
+    testImplementation testFixtures(project(':components:feature-tabdata-coordinator'))
+
+    testImplementation ComponentsDependencies.mozilla_appservices_full_megazord_libsForTests
+
+    testImplementation libs.androidx.compose.ui.test
+    testImplementation libs.androidx.test.core
+    testImplementation libs.androidx.test.espresso.intents
+    testImplementation libs.androidx.test.junit
+    testImplementation libs.androidx.test.runner
+    testImplementation libs.androidx.work.testing
+    testImplementation libs.kotlin.reflect
+    testImplementation libs.kotlin.test
+    testImplementation libs.kotlinx.coroutines.test
+    testImplementation libs.mockk
+    testImplementation libs.mozilla.glean.forUnitTests
+    testImplementation libs.robolectric
+
+    androidTestImplementation project(':components:support-android-test')
+    androidTestImplementation libs.androidx.benchmark.junit4
+    // We need a version constraint due to AGP silently trying to downgrade the version otherwise.
+    // https://issuetracker.google.com/issues/349628366
+    constraints {
+        implementation(libs.androidx.concurrent)
+    }
+    androidTestImplementation libs.androidx.concurrent
+    androidTestImplementation platform(libs.androidx.compose.bom)
+    androidTestImplementation libs.androidx.compose.ui.test
+    androidTestImplementation libs.androidx.test.core
+    androidTestImplementation(libs.androidx.test.espresso.contrib) {
+        exclude module: 'protobuf-lite'
+    }
+    androidTestImplementation libs.androidx.test.espresso.core
+    androidTestImplementation libs.androidx.test.espresso.idling.resource
+    androidTestImplementation libs.androidx.test.espresso.intents
+    androidTestImplementation libs.androidx.test.junit
+    androidTestImplementation libs.androidx.test.monitor
+    androidTestImplementation libs.androidx.test.rules
+    androidTestImplementation libs.androidx.test.runner
+    androidTestImplementation libs.androidx.test.uiautomator
+    androidTestImplementation libs.androidx.work.testing
+    androidTestImplementation libs.kotlin.test
+    androidTestImplementation libs.androidx.room.testing
+    androidTestImplementation libs.leakcanary.instrumentation
+    androidTestImplementation libs.mockwebserver
+    androidTestImplementation libs.okhttp
+    androidTestRuntimeOnly libs.okio
+    constraints {
+        // Various AndroidX dependencies pull in 1.1.1 transitively; OkHttp 5 requires 1.2.0.
+        implementation(libs.androidx.startup.runtime)
+        // okhttp is test-only; prevents older releases being resolved on the main classpath.
+        implementation(libs.okio)
+        // espresso-contrib pulls hamcrest 2.2 only at runtime; align the test compile classpath to match.
+        androidTestImplementation(libs.hamcrest.core)
+        androidTestImplementation(libs.hamcrest.library)
+        // espresso-intents does the same on the unit test classpath.
+        testImplementation(libs.hamcrest.core)
+        testImplementation(libs.hamcrest.library)
+    }
+
+    androidTestUtil libs.androidx.test.orchestrator
+
+    lintChecks project(':components:tooling-lint')
+}
+
+protobuf {
+    protoc {
+        artifact = libs.protobuf.compiler.get()
+    }
+
+    // Generates the java Protobuf-lite code for the Protobufs in this project. See
+    // https://github.com/google/protobuf-gradle-plugin#customizing-protobuf-compilation
+    // for more information.
+    generateProtoTasks {
+        all().each { task ->
+            task.builtins {
+                java {
+                    option 'lite'
+                }
+            }
+        }
+    }
+}
+
+if (project.hasProperty("coverage")) {
+    tasks.withType(Test).configureEach {
+        jacoco.includeNoLocationClasses = true
+        jacoco.excludes = ['jdk.internal.*']
+    }
+
+    androidComponents {
+        onVariants(selector().all()) { variant ->
+            tasks.register("jacoco${variant.name.capitalize()}TestReport", JacocoReport) {
+                dependsOn "test${variant.name.capitalize()}UnitTest"
+
+                reports {
+                    xml.required = true
+                    html.required = true
+                }
+
+                def fileFilter = ['**/R.class', '**/R$*.class', '**/BuildConfig.*', '**/Manifest*.*',
+                                  '**/*Test*.*', 'android/**/*.*', '**/*$[0-9].*']
+                def kotlinDebugTree = fileTree(dir: "$project.layout.buildDirectory/tmp/kotlin-classes/${variant.name}", excludes: fileFilter)
+                def javaDebugTree = fileTree(dir: "$project.layout.buildDirectory/intermediates/classes/${variant.flavorName ?: ''}/${variant.buildType}",
+                        excludes: fileFilter)
+                def mainSrc = "$project.projectDir/src/main/java"
+
+                sourceDirectories.setFrom(files([mainSrc]))
+                classDirectories.setFrom(files([kotlinDebugTree, javaDebugTree]))
+                executionData.setFrom(fileTree(dir: project.layout.buildDirectory, includes: [
+                    "jacoco/test${variant.name.capitalize()}UnitTest.exec",
+                    'outputs/code-coverage/connected/*coverage.ec'
+                ]))
+            }
+        }
+    }
+
+    android {
+        buildTypes {
+            debug {
+                testCoverageEnabled = true
+            }
+        }
+    }
+}
+
+// Work around generated SafeArgs code hitting UNSAFE_CAST_RELYING_ON_NULL warnings with
+// Kotlin 2.4+ (https://issuetracker.google.com/issues/458082829). Suppress as
+// generateSafeArgs' own final action, not a separate finalizedBy task: finalizedBy isn't
+// ordered before the Kotlin compile that consumes the output, so it races and fails under
+// -Werror.
+tasks.matching { it.name.startsWith("generateSafeArgs") }.configureEach {
+    doLast {
+        outputs.files.asFileTree.matching { include "**/*.kt" }.each { File f ->
+            if (!f.text.contains('@file:Suppress("UNSAFE_CAST_RELYING_ON_NULL")')) {
+                f.text =
+"""@file:Suppress("UNSAFE_CAST_RELYING_ON_NULL")
+
+${f.text}"""
+            }
+        }
+    }
+}
+
+def getSupportedLocales() {
+    // This isn't running as a task, instead the array is build when the gradle file is parsed.
+    // https://github.com/mozilla-mobile/fenix/issues/14175
+    def foundLocales = new StringBuilder()
+    foundLocales.append("new String[]{")
+
+    fileTree("src/main/res").visit { FileVisitDetails details ->
+        if (details.file.path.endsWith("${File.separator}strings.xml")) {
+            def languageCode = details.file.parent.tokenize(File.separator).last().replaceAll('values-', '').replaceAll('-r', '-')
+            languageCode = (languageCode == "values") ? "en-US" : languageCode
+            foundLocales.append("\"").append(languageCode).append("\"").append(",")
+        }
+    }
+
+    foundLocales.append("}")
+    def foundLocalesString = foundLocales.toString().replaceAll(',}', '}')
+    return foundLocalesString
+}
+
+mozilla {
+    ktfmtSourcePaths = ["src/**/*.kt", "!**/build/**/*.kt"]
+    detektSourcePaths = [
+        "**/src/**/*.kt",
+        "!**/build/**", "!**/resources/**", "!**/tmp/**"
+    ]
+    detektConfig = "$projectDir/../config/detekt.yml"
+    detektBaseline = "$projectDir/../config/detekt-baseline.xml"
+    detektReports = [
+        "xml": "$projectDir/../build/reports/detekt/detekt.xml",
+        "html": "$projectDir/../build/reports/detekt.html",
+        "suppression-count": "$projectDir/../build/reports/suppressions.txt",
+    ]
+}
+
+dependencies {
+    detektPlugins project(":components:tooling-detekt")
+    detektPlugins project(":mozilla-detekt-rules")
+}

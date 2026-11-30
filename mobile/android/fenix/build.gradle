@@ -17,6 +17,7 @@ buildscript {
 }
 
 plugins {
+    id "com.chaquo.python" version "17.2.0" apply false
     id "mozac.ConfigPlugin"
     alias(libs.plugins.dependency.analysis)
     alias(libs.plugins.kotlin.compose) apply false

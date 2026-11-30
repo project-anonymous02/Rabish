@@ -8,6 +8,8 @@ import org.json.JSONObject
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
+import java.nio.ByteBuffer
+import java.nio.charset.CodingErrorAction
 import java.util.UUID
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
@@ -23,7 +25,8 @@ internal class RabishToolsStore(context: Context) {
         val description: String,
         val files: Map<String, String>,
         val entry: String = "index.html",
-        val fileNames: List<String> = files.keys.toList(),
+        val binaryFiles: Map<String, ByteArray> = emptyMap(),
+        val fileNames: List<String> = (files.keys + binaryFiles.keys).distinct(),
     )
 
     // List only metadata and file names. Source contents are loaded only when a tool is opened.
@@ -39,10 +42,14 @@ internal class RabishToolsStore(context: Context) {
     fun get(id: String) = read(directory(id))
 
     fun save(tool: Tool) {
-        require(tool.files.isNotEmpty() && tool.files.size <= MAX_FILES) { "Project harus memiliki 1-$MAX_FILES file." }
-        var total = 0
-        tool.files.forEach { (path, content) -> validatePath(path); total += content.toByteArray().size }
-        require(total <= MAX_BYTES) { "Ukuran project melebihi batas 1 MB." }
+        val allPaths = tool.files.keys + tool.binaryFiles.keys
+        require(allPaths.isNotEmpty() && allPaths.size <= MAX_FILES && allPaths.distinct().size == allPaths.size) {
+            "Project harus memiliki 1-$MAX_FILES file dengan path unik."
+        }
+        var total = 0L
+        tool.files.forEach { (path, content) -> validatePath(path); total += content.toByteArray(Charsets.UTF_8).size }
+        tool.binaryFiles.forEach { (path, bytes) -> validatePath(path); total += bytes.size }
+        require(total <= MAX_BYTES.toLong()) { "Ukuran project melebihi batas 64 MB." }
         require(tool.entry in tool.files) { "Entry file tidak ditemukan." }
         val dir = directory(tool.id)
         if (!dir.exists()) {
@@ -62,6 +69,12 @@ internal class RabishToolsStore(context: Context) {
                 check(target.canonicalPath.startsWith(staging.canonicalPath + File.separator))
                 target.parentFile?.mkdirs()
                 target.writeText(content, Charsets.UTF_8)
+            }
+            tool.binaryFiles.forEach { (path, bytes) ->
+                val target = File(staging, path)
+                check(target.canonicalPath.startsWith(staging.canonicalPath + File.separator))
+                target.parentFile?.mkdirs()
+                target.writeBytes(bytes)
             }
             File(staging, MANIFEST).writeText(
                 JSONObject().put("schemaVersion", 1).put("id", tool.id).put("name", tool.name)
@@ -96,7 +109,7 @@ internal class RabishToolsStore(context: Context) {
     fun importZip(input: InputStream): Tool {
         val temp = File(root, ".import-${UUID.randomUUID()}").apply { mkdirs() }
         try {
-            var bytes = 0
+            var bytes = 0L
             var count = 0
             ZipInputStream(input).use { zip ->
                 while (true) {
@@ -114,7 +127,7 @@ internal class RabishToolsStore(context: Context) {
                             val n = zip.read(buffer)
                             if (n < 0) break
                             bytes += n
-                            require(bytes <= MAX_BYTES) { "Arsip melebihi batas 1 MB." }
+                            require(bytes <= MAX_BYTES.toLong()) { "Arsip melebihi batas 64 MB." }
                             out.write(buffer, 0, n)
                         }
                     }
@@ -124,11 +137,16 @@ internal class RabishToolsStore(context: Context) {
             require(manifest.isFile) { "manifest.json tidak ditemukan." }
             val json = JSONObject(manifest.readText())
             require(json.optInt("schemaVersion") == 1) { "Versi manifest tidak didukung." }
-            val files = temp.walkTopDown().filter { it.isFile && it.name != MANIFEST }.associate {
-                it.relativeTo(temp).invariantSeparatorsPath to it.readText(Charsets.UTF_8)
+            val textFiles = linkedMapOf<String, String>()
+            val binaryFiles = linkedMapOf<String, ByteArray>()
+            temp.walkTopDown().filter { it.isFile && it.name != MANIFEST }.forEach { file ->
+                val path = file.relativeTo(temp).invariantSeparatorsPath
+                val bytes = file.readBytes()
+                val text = if (isBinaryPayload(path, bytes)) null else decodeUtf8(bytes)
+                if (text != null) textFiles[path] = text else binaryFiles[path] = bytes
             }
             val imported = Tool(UUID.randomUUID().toString(), json.optString("name", "Imported Tool").take(60),
-                json.optString("description", "").take(240), files, json.optString("entry", "index.html"))
+                json.optString("description", "").take(240), textFiles, json.optString("entry", "index.html"), binaryFiles)
             save(imported)
             return imported
         } finally { temp.deleteRecursively() }
@@ -143,7 +161,10 @@ internal class RabishToolsStore(context: Context) {
             zip.write(manifest.toString(2).toByteArray())
             zip.closeEntry()
             tool.files.forEach { (path, content) ->
-                zip.putNextEntry(ZipEntry(path)); zip.write(content.toByteArray()); zip.closeEntry()
+                zip.putNextEntry(ZipEntry(path)); zip.write(content.toByteArray(Charsets.UTF_8)); zip.closeEntry()
+            }
+            tool.binaryFiles.forEach { (path, bytes) ->
+                zip.putNextEntry(ZipEntry(path)); zip.write(bytes); zip.closeEntry()
             }
         }
     }
@@ -155,10 +176,73 @@ internal class RabishToolsStore(context: Context) {
         val paths = dir.walkTopDown().filter { it.isFile && it.name != MANIFEST }.map {
             it.relativeTo(dir).invariantSeparatorsPath.also { validatePath(it) }
         }.toList()
-        val files = if (loadContents) paths.associateWith { File(dir, it).readText(Charsets.UTF_8) } else emptyMap()
+        require(paths.size <= MAX_FILES) { "Project berisi terlalu banyak file." }
+        require(paths.sumOf { File(dir, it).length() } <= MAX_BYTES.toLong()) { "Project melebihi batas 64 MB." }
+        val files = linkedMapOf<String, String>()
+        val binaryFiles = linkedMapOf<String, ByteArray>()
+        if (loadContents) paths.forEach { path ->
+            val bytes = File(dir, path).readBytes()
+            val text = if (isBinaryPayload(path, bytes)) null else decodeUtf8(bytes)
+            if (text != null) files[path] = text else binaryFiles[path] = bytes
+        }
         Tool(id, json.optString("name", "Untitled"), json.optString("description", ""), files,
-            json.optString("entry", "index.html"), paths)
+            json.optString("entry", "index.html"), binaryFiles, paths)
     }.getOrNull()
+
+    fun importFiles(id: String, incoming: Map<String, ByteArray>): Tool {
+        require(incoming.isNotEmpty() && incoming.size <= MAX_FILES) { "Pilih 1-$MAX_FILES file." }
+        val current = get(id) ?: error("Tools tidak ditemukan.")
+        val textFiles = current.files.toMutableMap()
+        val binaryFiles = current.binaryFiles.toMutableMap()
+        incoming.forEach { (rawName, bytes) ->
+            val safeName = rawName.replace('\\', '/').substringAfterLast('/').trim()
+            validatePath(safeName)
+            require(bytes.size <= MAX_BYTES) { "File $safeName terlalu besar." }
+            val text = if (isBinaryPayload(safeName, bytes)) null else decodeUtf8(bytes)
+            val path = if (text == null) "assets/$safeName" else safeName
+            validatePath(path)
+            if (text != null && path == safeName) {
+                textFiles[path] = text
+                binaryFiles.remove(path)
+            } else {
+                binaryFiles[path] = bytes
+                textFiles.remove(path)
+            }
+        }
+        return current.copy(
+            files = textFiles,
+            binaryFiles = binaryFiles,
+            fileNames = (textFiles.keys + binaryFiles.keys).distinct(),
+        ).also(::save)
+    }
+
+    private fun decodeUtf8(bytes: ByteArray): String? = runCatching {
+        Charsets.UTF_8.newDecoder()
+            .onMalformedInput(CodingErrorAction.REPORT)
+            .onUnmappableCharacter(CodingErrorAction.REPORT)
+            .decode(ByteBuffer.wrap(bytes)).toString()
+    }.getOrNull()?.takeIf { '\u0000' !in it }
+
+    private fun isBinaryPayload(path: String, bytes: ByteArray): Boolean {
+        if (path.substringAfterLast('.', "").lowercase() in setOf(
+                "so", "dll", "exe", "jar", "class", "dex", "apk", "aab", "zip", "7z", "rar", "gz", "xz",
+                "png", "jpg", "jpeg", "gif", "webp", "bmp", "ico", "pdf", "mp3", "mp4", "m4a", "wav",
+                "ogg", "flac", "ttf", "otf", "woff", "woff2", "wasm", "bin", "dat", "db", "sqlite",
+            )) return true
+        fun startsWith(vararg signature: Int): Boolean = bytes.size >= signature.size &&
+            signature.indices.all { (bytes[it].toInt() and 0xff) == signature[it] }
+        if (startsWith(0x7f, 0x45, 0x4c, 0x46) || startsWith(0x89, 0x50, 0x4e, 0x47) ||
+            startsWith(0xff, 0xd8, 0xff) || startsWith(0x47, 0x49, 0x46, 0x38) ||
+            startsWith(0x50, 0x4b, 0x03, 0x04) || startsWith(0x00, 0x61, 0x73, 0x6d) ||
+            startsWith(0x53, 0x51, 0x4c, 0x69, 0x74, 0x65)) return true
+        val sampleSize = minOf(bytes.size, 4096)
+        if (sampleSize == 0) return false
+        val controlBytes = (0 until sampleSize).count { index ->
+            val value = bytes[index].toInt() and 0xff
+            value < 0x20 && value !in setOf(0x08, 0x09, 0x0a, 0x0c, 0x0d)
+        }
+        return controlBytes * 50 > sampleSize
+    }
 
     private fun directory(id: String): File {
         require(id.matches(Regex("[a-fA-F0-9-]{36}"))) { "ID tools tidak valid." }
@@ -180,13 +264,14 @@ internal class RabishToolsStore(context: Context) {
 <body><main><h1>Tool baru</h1><p>Mulai bangun tool kamu di Rabish.</p></main></body></html>
 """,
         "style.css" to "body { font-family: sans-serif; padding: 24px; }\nmain { max-width: 480px; margin: auto; }\n",
-        "main.js" to "// Source tersimpan sebagai data. Eksekusi belum diaktifkan.\\n",
+        "main.js" to "// JavaScript runtime tersedia di Console.\n",
+        "main.py" to "print(\"Hello from Rabish Python!\")\n",
     )
 
     companion object {
         private const val MANIFEST = "manifest.json"
         private const val MAX_FILES = 32
-        private const val MAX_BYTES = 1024 * 1024
+        private const val MAX_BYTES = 64 * 1024 * 1024
         private const val MAX_TOOLS = 100
     }
 }

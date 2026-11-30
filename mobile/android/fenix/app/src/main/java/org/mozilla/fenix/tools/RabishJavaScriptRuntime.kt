@@ -9,6 +9,7 @@ import org.mozilla.javascript.Context
 import org.mozilla.javascript.ContextFactory
 import org.mozilla.javascript.Scriptable
 import org.mozilla.javascript.ScriptableObject
+import java.io.File
 import java.util.concurrent.TimeUnit
 
 /** Bounded, in-process JavaScript engine for standalone .js tools (not the WebView preview). */
@@ -29,7 +30,7 @@ internal object RabishJavaScriptRuntime {
         }.take(MAX_OUTPUT_CHARS)
     }
 
-    fun execute(source: String, timeoutMillis: Long = DEFAULT_TIMEOUT_MS): Result {
+    fun execute(source: String, assetsDirectory: File, timeoutMillis: Long = DEFAULT_TIMEOUT_MS): Result {
         require(source.toByteArray(Charsets.UTF_8).size <= MAX_SOURCE_BYTES) {
             "Source JavaScript melebihi batas 256 KB."
         }
@@ -44,7 +45,7 @@ internal object RabishJavaScriptRuntime {
         try {
             DeadlineContextFactory(deadline).call { cx ->
                 val scope = cx.initSafeStandardObjects()
-                installOutput(scope, output)
+                installOutput(scope, output, assetsDirectory)
                 cx.evaluateString(scope, source, "rabish-tool.js", 1, null)
             }
         } catch (failure: ExecutionDeadlineExceeded) {
@@ -62,7 +63,7 @@ internal object RabishJavaScriptRuntime {
         )
     }
 
-    private fun installOutput(scope: Scriptable, output: BoundedOutput) {
+    private fun installOutput(scope: Scriptable, output: BoundedOutput, assetsDirectory: File) {
         fun logger(label: String) = object : BaseFunction() {
             override fun call(cx: Context, scope: Scriptable, thisObj: Scriptable, args: Array<Any?>): Any? {
                 output.append(args.joinToString(" ") { Context.toString(it) }, label)
@@ -77,6 +78,28 @@ internal object RabishJavaScriptRuntime {
         ScriptableObject.putProperty(console, "error", logger("ERROR"))
         ScriptableObject.putProperty(scope, "console", console)
         ScriptableObject.putProperty(scope, "print", logger(""))
+        ScriptableObject.putProperty(scope, "download", object : BaseFunction() {
+            override fun call(cx: Context, scope: Scriptable, thisObj: Scriptable, args: Array<Any?>): Any? {
+                require(args.isNotEmpty()) { "download(url, filename?, sha256?) requires a URL." }
+                val url = Context.toString(args[0])
+                val filename = args.getOrNull(1)?.let { Context.toString(it) }
+                val sha256 = args.getOrNull(2)?.let { Context.toString(it) }
+                return RabishAssetDownloader.download(url, assetsDirectory, filename, sha256)
+            }
+        })
+        ScriptableObject.putProperty(scope, "assetPath", object : BaseFunction() {
+            override fun call(cx: Context, scope: Scriptable, thisObj: Scriptable, args: Array<Any?>): Any? {
+                require(args.isNotEmpty()) { "assetPath(filename) requires a filename." }
+                val name = Context.toString(args[0])
+                require(name.isNotBlank() && !name.contains("..") && !name.contains('/') && !name.contains('\\')) {
+                    "assetPath accepts a single filename."
+                }
+                val root = assetsDirectory.canonicalFile
+                val target = File(root, name).canonicalFile
+                check(target.parentFile == root) { "Asset path escapes the project assets directory." }
+                return target.absolutePath
+            }
+        })
     }
 
     private fun cxObject(scope: Scriptable): Scriptable = ScriptableObject.getTopLevelScope(scope).let {

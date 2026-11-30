@@ -5,6 +5,9 @@ package org.mozilla.fenix.tools
 
 import android.content.Context
 import android.net.Uri
+import android.provider.OpenableColumns
+import java.io.ByteArrayOutputStream
+import java.io.File
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -137,9 +140,88 @@ internal fun RabishToolsOverlay() {
             isExecuting = true
             tab = EditorTab.CONSOLE
             consoleOutput = "Menjalankan $candidate..."
-            val result = runCatching { withContext(RabishToolsCpuBudget.dispatcher) { RabishJavaScriptRuntime.execute(source) } }
+            val result = runCatching {
+                withContext(RabishToolsCpuBudget.dispatcher) {
+                    val runtimeRoot = File(context.cacheDir, "rabish-js/${tool.id}")
+                    val assetsDir = File(runtimeRoot, "assets")
+                    assetsDir.deleteRecursively()
+                    check(assetsDir.mkdirs())
+                    tool.binaryFiles.filterKeys { it.startsWith("assets/") }.forEach { (path, bytes) ->
+                        val target = File(runtimeRoot, path)
+                        check(target.canonicalPath.startsWith(runtimeRoot.canonicalPath + File.separator))
+                        target.parentFile?.mkdirs()
+                        target.writeBytes(bytes)
+                    }
+                    RabishJavaScriptRuntime.execute(source, assetsDir)
+                }
+            }
+            var assetPersistenceError: String? = null
+            var savedAssetCount = 0
+            if (result.isSuccess) {
+                val runtimeRoot = File(context.cacheDir, "rabish-js/${tool.id}")
+                val assets = File(runtimeRoot, "assets")
+                val downloaded = assets.walkTopDown().filter { it.isFile }.associate { file ->
+                    "assets/${file.relativeTo(assets).invariantSeparatorsPath}" to file.readBytes()
+                }
+                savedAssetCount = downloaded.size
+                if (downloaded.isNotEmpty()) {
+                    val persisted = runCatching {
+                        withContext(Dispatchers.IO) {
+                            val merged = tool.binaryFiles + downloaded
+                            store.save(tool.copy(binaryFiles = merged, fileNames = (tool.files.keys + merged.keys).distinct()))
+                            store.get(tool.id)?.let { selected = it }
+                        }
+                    }
+                    assetPersistenceError = persisted.exceptionOrNull()?.message
+                }
+            }
             consoleOutput = result.fold({ it.formatted() }, { "Runtime error: ${it.message}" })
-            status = if (result.isSuccess && result.getOrThrow().succeeded) "JavaScript selesai." else "JavaScript berhenti dengan error atau batas waktu."
+            status = when {
+                result.isFailure -> "JavaScript gagal: ${result.exceptionOrNull()?.message}"
+                !result.getOrThrow().succeeded -> "JavaScript berhenti dengan error atau batas waktu."
+                assetPersistenceError != null -> "JavaScript selesai, tetapi asset gagal disimpan: $assetPersistenceError"
+                savedAssetCount > 0 -> "JavaScript selesai. $savedAssetCount asset disimpan otomatis."
+                else -> "JavaScript selesai."
+            }
+            isExecuting = false
+        }
+    }
+
+    fun runPythonScript(tool: RabishToolsStore.Tool) {
+        val candidate = selectedFile.takeIf { it.endsWith(".py", ignoreCase = true) } ?: "main.py"
+        if (candidate !in tool.files) {
+            consoleOutput = "File Python tidak ditemukan. Buat main.py atau pilih file .py."
+            tab = EditorTab.CONSOLE
+            return
+        }
+        scope.launch {
+            isExecuting = true
+            tab = EditorTab.CONSOLE
+            consoleOutput = "Menjalankan $candidate dengan Python 3.11..."
+            val result = runCatching {
+                withContext(RabishToolsCpuBudget.dispatcher) {
+                    RabishPythonRuntime.execute(context, tool, candidate)
+                }
+            }
+            var assetPersistenceError: String? = null
+            if (result.isSuccess && result.getOrThrow().downloadedAssets.isNotEmpty()) {
+                val persisted = runCatching {
+                    withContext(Dispatchers.IO) {
+                        val mergedAssets = tool.binaryFiles + result.getOrThrow().downloadedAssets
+                        store.save(tool.copy(binaryFiles = mergedAssets, fileNames = (tool.files.keys + mergedAssets.keys).distinct()))
+                        store.get(tool.id)?.let { selected = it }
+                    }
+                }
+                assetPersistenceError = persisted.exceptionOrNull()?.message
+            }
+            consoleOutput = result.fold({ it.formatted() }, { "Python runtime error: ${it.message}" })
+            status = when {
+                result.isFailure -> "Python gagal: ${result.exceptionOrNull()?.message}"
+                !result.getOrThrow().succeeded -> "Python berhenti dengan error atau batas waktu."
+                assetPersistenceError != null -> "Python selesai, tetapi asset gagal disimpan: $assetPersistenceError"
+                result.getOrThrow().downloadedAssets.isNotEmpty() -> "Python selesai. ${result.getOrThrow().downloadedAssets.size} asset disimpan otomatis."
+                else -> "Python selesai."
+            }
             isExecuting = false
         }
     }
@@ -172,6 +254,44 @@ internal fun RabishToolsOverlay() {
             refreshTools()
         }
     }
+    val filesImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        val tool = selected
+        if (uris.isNotEmpty() && tool != null) scope.launch {
+            val result = runCatching {
+                withContext(Dispatchers.IO) {
+                    val incoming = linkedMapOf<String, ByteArray>()
+                    var totalBytes = 0L
+                    uris.forEach { uri ->
+                        val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                            ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+                            ?: uri.lastPathSegment?.substringAfterLast('/') ?: "imported.bin"
+                        require(name !in incoming) { "Ada dua file dengan nama yang sama: $name." }
+                        val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
+                            val output = ByteArrayOutputStream()
+                            val buffer = ByteArray(16 * 1024)
+                            while (true) {
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                totalBytes += count
+                                require(totalBytes <= 64L * 1024 * 1024) { "Total file impor melebihi 64 MB." }
+                                output.write(buffer, 0, count)
+                            }
+                            output.toByteArray()
+                        } ?: error("File $name tidak dapat dibaca.")
+                        incoming[name] = bytes
+                    }
+                    store.importFiles(tool.id, incoming)
+                }
+            }
+            val imported = result.getOrNull()
+            if (imported != null) {
+                selected = imported
+                selectedFile = imported.fileNames.lastOrNull().orEmpty()
+            }
+            status = result.fold({ "${uris.size} file berhasil diimpor, termasuk file biner." }, { "Import file gagal: ${it.message}" })
+        }
+    }
+
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri: Uri? ->
         val tool = selected
         if (uri != null && tool != null) scope.launch {
@@ -268,6 +388,8 @@ internal fun RabishToolsOverlay() {
                                 onChanged = { selected = it },
                                 onAddFile = { newFileName = ""; newFileDialog = true },
                                 onRunScript = { runJavaScript(tool) },
+                                onRunPython = { runPythonScript(tool) },
+                                onImportFiles = { filesImportLauncher.launch(arrayOf("*/*")) },
                                 onSave = {
                                     scope.launch {
                                         val result = runCatching { withContext(Dispatchers.IO) { store.save(tool) } }
@@ -361,7 +483,8 @@ internal fun RabishToolsOverlay() {
                             "c", "h", "cpp", "hpp" -> "// Native source; compilation is not enabled yet.\n"
                             else -> "// New source file\n"
                         }
-                        selected = tool.copy(files = tool.files + (path to initial))
+                        val updatedFiles = tool.files + (path to initial)
+                        selected = tool.copy(files = updatedFiles, fileNames = (updatedFiles.keys + tool.binaryFiles.keys).distinct())
                         selectedFile = path
                         newFileName = ""
                         newFileDialog = false
@@ -439,6 +562,8 @@ private fun EditorScreen(
     onChanged: (RabishToolsStore.Tool) -> Unit,
     onAddFile: () -> Unit,
     onRunScript: () -> Unit,
+    onRunPython: () -> Unit,
+    onImportFiles: () -> Unit,
     onSave: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().padding(10.dp)) {
@@ -456,26 +581,42 @@ private fun EditorScreen(
         when (tab) {
             EditorTab.CODE -> Row(Modifier.weight(1f)) {
                 LazyColumn(Modifier.width(112.dp).padding(end = 4.dp)) {
-                    items(tool.files.keys.sorted()) { file ->
-                        TextButton(onClick = { onFileSelected(file) }) { Text(file, maxLines = 1, fontSize = 10.sp) }
+                    items(tool.fileNames.distinct().sorted()) { file ->
+                        TextButton(onClick = { onFileSelected(file) }) {
+                            Text(if (file in tool.binaryFiles) "â—† $file" else file, maxLines = 1, fontSize = 10.sp)
+                        }
                     }
                     item {
                         TextButton(onClick = onAddFile) { Text("+ File") }
+                        TextButton(onClick = onImportFiles) { Text("Import file") }
                     }
                 }
-                BasicTextField(
-                    value = tool.files[selectedFile].orEmpty(),
-                    onValueChange = {
-                        if (it.toByteArray(Charsets.UTF_8).size <= 256 * 1024) {
-                            onChanged(tool.copy(files = tool.files + (selectedFile to it)))
-                        }
-                    },
-                    modifier = Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(8.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainer).padding(10.dp),
-                    textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface, fontFamily = FontFamily.Monospace,
-                        fontSize = 12.sp, lineHeight = 18.sp),
-                    visualTransformation = SimpleSyntaxHighlighting(selectedFile.substringAfterLast('.', "")),
-                )
+                if (selectedFile in tool.binaryFiles) {
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(8.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainer).padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text("Binary asset", fontWeight = FontWeight.Bold)
+                        Text(selectedFile, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                        Text("${tool.binaryFiles[selectedFile]?.size ?: 0} bytes Â· data disimpan tanpa konversi teks.", fontSize = 11.sp)
+                        Text("File ini bisa dipakai sebagai asset oleh runtime yang kompatibel. Rabish tidak otomatis memuat library native yang belum dipercaya.", fontSize = 11.sp)
+                    }
+                } else {
+                    BasicTextField(
+                        value = tool.files[selectedFile].orEmpty(),
+                        onValueChange = {
+                            if (it.toByteArray(Charsets.UTF_8).size <= 256 * 1024) {
+                                onChanged(tool.copy(files = tool.files + (selectedFile to it)))
+                            }
+                        },
+                        modifier = Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(8.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainer).padding(10.dp),
+                        textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface, fontFamily = FontFamily.Monospace,
+                            fontSize = 12.sp, lineHeight = 18.sp),
+                        visualTransformation = SimpleSyntaxHighlighting(selectedFile.substringAfterLast('.', "")),
+                    )
+                }
             }
             EditorTab.PREVIEW -> {
                 StaticToolPreview(tool, Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp))
@@ -488,13 +629,15 @@ private fun EditorScreen(
                 Spacer(Modifier.height(8.dp))
                 Text(status, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Button(onClick = onRunScript, enabled = !isExecuting) { Text(if (isExecuting) "Menjalankan..." else "Jalankan JS") }
-                    Text("main.js / file .js terpilih", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Button(onClick = onRunScript, enabled = !isExecuting) { Text("Jalankan JS") }
+                    OutlinedButton(onClick = onRunPython, enabled = !isExecuting) { Text("Jalankan Python") }
                 }
                 Text(consoleOutput, fontFamily = FontFamily.Monospace, fontSize = 11.sp,
                     modifier = Modifier.weight(1f).fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(6.dp)).padding(8.dp))
-                Text("Engine JavaScript terpisah Â· tanpa akses class Java Â· timeout 3 detik Â· output 32 KB.", fontSize = 10.sp,
+                Text("JS: download(url, filename, sha256?) Â· Python: rabish.download(url, filename, sha256=...). Asset otomatis masuk folder assets/.", fontSize = 10.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Hanya jalankan kode yang dipercaya. Python berjalan di proses aplikasi; timeout best-effort, bukan sandbox keras.", fontSize = 10.sp,
+                    color = MaterialTheme.colorScheme.error)
                 Spacer(Modifier.height(8.dp))
                 Text("CPU budget", fontWeight = FontWeight.SemiBold)
                 Text(
@@ -581,5 +724,32 @@ private fun staticPreview(tool: RabishToolsStore.Tool): String {
         "font-src https: http: data:; media-src https: http: blob:; " +
         "frame-src https: http:; object-src 'none'; base-uri 'none'; form-action https: http:"
     val safeCss = css.replace("</style", "<\\/style", ignoreCase = true)
-    val headInjection = "<meta http-equiv=\"Contf‹­¦ëm®éÜj×~ée¢ëiºÛ½çm£ù§·÷â•ë?r‰©¢È¨þ‹­¦ëm«!¶Šç²×hºÛqµ§q«š{~)^³÷(šš,ŠèºÚn·öÚ²h®{-v‹­·m¢øžÂØ^~ée¢ëiºÚ+ºÇ¡y§g×M?š{~)^³÷(šš,ŠèºÚn·öÚ²h®{-v‹­·µ¨¥Ÿ]4þiíýø¥zÏÜ¢jh²*?¢ëiºßÛjÈm¢¹ìµÚ.¶Üm¶‹â{
-Z®Û(~+
+    val headInjection = "<meta http-equiv=\"Content-Security-Policy\" content=\"$csp\"><style>$safeCss</style>"
+    var output = if (Regex("<head[^>]*>", RegexOption.IGNORE_CASE).containsMatchIn(html)) {
+        html.replace(Regex("</head>", RegexOption.IGNORE_CASE), "$headInjection</head>")
+    } else {
+        "<head>$headInjection</head>$html"
+    }
+
+    // main.js is a project-local source file. Inline only this bounded project file so the
+    // preview can execute it without granting WebView access to app files or content URIs.
+    val alreadyLoadsMain = Regex("<script[^>]+src\\s*=\\s*['\"][^'\"]*main\\.js(?:[?#][^'\"]*)?['\"]", RegexOption.IGNORE_CASE)
+        .containsMatchIn(output)
+    if (js.isNotBlank() && !alreadyLoadsMain) {
+        val safeJs = js.replace(Regex("</script", RegexOption.IGNORE_CASE), "<\\\\/script")
+        val script = "<script>$safeJs</script>"
+        output = if (Regex("</body>", RegexOption.IGNORE_CASE).containsMatchIn(output)) {
+            output.replace(Regex("</body>", RegexOption.IGNORE_CASE), "$script</body>")
+        } else output + script
+    }
+    return output
+}
+
+private class SimpleSyntaxHighlighting(private val extension: String) : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val source = text.text
+        val pattern = when (extension.lowercase(Locale.ROOT).removePrefix(".")) {
+            "kt", "kts", "java", "gradle", "aidl" -> "\\b(package|import|class|interface|object|fun|val|var|override|private|protected|public|internal|data|sealed|enum|companion|suspend|inline|return|if|else|when|for|while|try|catch|throw|null|true|false|new|static|final|void|extends|implements)\\b"
+            "py", "pyw", "pyi" -> "\\b(def|class|return|import|from|if|else|elif|for|while|try|except|with|as|True|False|None|async|await|yield|lambda|pass)\\b"
+            "html", "htm", "xml", "svg" -> "</?[A-Za-z][^>]*>|&[A-Za-z0-9#]+;"
+            "css", "scss" -> "[.#]?[A-Za-z_-][A-Za-z0-9_-]*|#[0-9A-Fa-f]{3,8}"

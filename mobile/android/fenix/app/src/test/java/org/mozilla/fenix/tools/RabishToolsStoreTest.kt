@@ -10,6 +10,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -56,7 +57,7 @@ class RabishToolsStoreTest {
 
         assertNotNull(loaded)
         assertNull(loaded?.files?.get("main.js"))
-        assertEquals(setOf("index.html", "style.css"), loaded?.files?.keys)
+        assertEquals(setOf("index.html", "style.css", "main.py"), loaded?.files?.keys)
     }
 
     @Test
@@ -70,6 +71,37 @@ class RabishToolsStoreTest {
         assertNotEquals(created.id, imported.id)
         assertEquals(created.name, imported.name)
         assertEquals(created.files, imported.files)
+    }
+
+    @Test
+    fun binaryAssetsSurviveZipRoundTripByteForByte() {
+        val created = store.create("Binary", "")
+        val stockfishLikeBytes = byteArrayOf(0x7f, 0x45, 0x4c, 0x46, 0x00, 0x01, 0x02, 0xff.toByte())
+        val withBinary = store.importFiles(created.id, mapOf("assets/stockfish-arm64.so" to stockfishLikeBytes))
+        assertEquals(stockfishLikeBytes.toList(), withBinary.binaryFiles["assets/stockfish-arm64.so"]?.toList())
+
+        val output = ByteArrayOutputStream()
+        store.exportZip(created.id, output)
+        val imported = store.importZip(ByteArrayInputStream(output.toByteArray()))
+
+        assertEquals(stockfishLikeBytes.toList(), imported.binaryFiles["assets/stockfish-arm64.so"]?.toList())
+    }
+
+    @Test
+    fun detectsBinaryPayloadWithoutARecognizedExtension() {
+        val created = store.create("Unknown binary", "")
+        val elfHeader = byteArrayOf(0x7f, 0x45, 0x4c, 0x46, 0x00, 0x01, 0x02)
+        val imported = store.importFiles(created.id, mapOf("engine.payload" to elfHeader))
+        assertEquals(elfHeader.toList(), imported.binaryFiles["assets/engine.payload"]?.toList())
+        assertNull(imported.files["engine.payload"])
+    }
+
+    @Test
+    fun importFilesKeepsUtf8TextEditable() {
+        val created = store.create("Text import", "")
+        val imported = store.importFiles(created.id, mapOf("hello.py" to "print('halo')".toByteArray()))
+        assertEquals("print('halo')", imported.files["hello.py"])
+        assertNull(imported.binaryFiles["hello.py"])
     }
 
     @Test

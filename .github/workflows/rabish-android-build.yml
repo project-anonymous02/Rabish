@@ -27,6 +27,11 @@ jobs:
         with:
           fetch-depth: 1
 
+      - name: Verify Python runtime helpers
+        run: |
+          PYTHONPATH=mobile/android/fenix/app/src/main/python python3 -m unittest discover -s mobile/android/fenix/app/src/test/python -v
+          python3 -m py_compile mobile/android/fenix/app/src/main/python/*.py
+
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
@@ -48,6 +53,9 @@ jobs:
         run: |
           test -s mozconfig
           cp mozconfig "$RUNNER_TEMP/rabish-android.mozconfig"
+          # Chaquopy's pinned plugin and Python runtime are not in Mozilla's preseeded Maven mirror.
+          grep -q 'repo.maven.apache.org/maven2' "$RUNNER_TEMP/rabish-android.mozconfig" || \
+            echo 'export GRADLE_MAVEN_REPOSITORIES="${GRADLE_MAVEN_REPOSITORIES},https://repo.maven.apache.org/maven2/"' >> "$RUNNER_TEMP/rabish-android.mozconfig"
           grep -q -- '--enable-android-subproject=fenix' "$RUNNER_TEMP/rabish-android.mozconfig" || echo 'ac_add_options --enable-android-subproject=fenix' >> "$RUNNER_TEMP/rabish-android.mozconfig"
           grep -q -- '--with-branding=mobile/android/branding/nightly' "$RUNNER_TEMP/rabish-android.mozconfig" || echo 'ac_add_options --with-branding=mobile/android/branding/nightly' >> "$RUNNER_TEMP/rabish-android.mozconfig"
           echo "MOZCONFIG=$RUNNER_TEMP/rabish-android.mozconfig" >> "$GITHUB_ENV"
@@ -81,6 +89,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/rabish-artifact"
           cp "$APK" "$RUNNER_TEMP/rabish-artifact/rabish-debug.apk"
           ls -lh "$RUNNER_TEMP/rabish-artifact/rabish-debug.apk"
+
+      - name: Run Rabish Tools unit tests
+        run: ./mach gradle fenix:app:testDebugUnitTest
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
