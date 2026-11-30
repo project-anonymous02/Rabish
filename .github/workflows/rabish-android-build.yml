@@ -20,7 +20,7 @@ jobs:
   assemble-debug:
     name: Assemble Rabish debug APK
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -42,7 +42,7 @@ jobs:
           "$SDKMANAGER" --install "platform-tools" "platforms;android-37.2" "build-tools;37.0.0"
 
       - name: Bootstrap Firefox for Android toolchain
-        run: env -u MOZCONFIG ./mach --no-interactive bootstrap --application-choice="GeckoView/Firefox for Android"
+        run: env -u MOZCONFIG ./mach --no-interactive bootstrap --application-choice="GeckoView/Firefox for Android Artifact Mode"
 
       - name: Create Rabish Android mozconfig
         run: |
@@ -60,20 +60,33 @@ jobs:
       - name: Verify Android build configuration
         run: |
           echo "MOZCONFIG=$MOZCONFIG"
-          ./mach environment --format json
-          test -f "$(python3 -c 'import json,subprocess; d=json.loads(subprocess.check_output(["./mach","environment","--format","json"])); print(d["topobjdir"])')/config.status.json"
+          ./mach environment --format json > "$RUNNER_TEMP/moz-environment.json"
+          OBJDIR="$(python3 -c 'import json,os; print(json.load(open(os.environ["RUNNER_TEMP"] + "/moz-environment.json"))["topobjdir"])')"
+          echo "OBJDIR=$OBJDIR"
+          test -f "$OBJDIR/config.status.json"
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - name: Build GeckoView and generated Android sources
+        run: |
+          ./mach build
+          OBJDIR="$(python3 -c 'import json,os; print(json.load(open(os.environ["RUNNER_TEMP"] + "/moz-environment.json"))["topobjdir"])')"
+          test -s "$OBJDIR/buildid.h"
+          echo "Verified generated build ID: $OBJDIR/buildid.h"
 
-      - name: Assemble debug APK
-        working-directory: mobile/android/fenix
-        run: bash ./gradlew :app:assembleDebug --no-daemon --stacktrace
+      - name: Assemble Fenix debug APK
+        run: |
+          ./mach gradle fenix:assembleDebug
+          OBJDIR="$(python3 -c 'import json,os; print(json.load(open(os.environ["RUNNER_TEMP"] + "/moz-environment.json"))["topobjdir"])')"
+          APK_DIR="$OBJDIR/gradle/build/mobile/android/fenix/app/outputs/apk/debug"
+          APK="$(find "$APK_DIR" -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          test -n "$APK"
+          mkdir -p "$RUNNER_TEMP/rabish-artifact"
+          cp "$APK" "$RUNNER_TEMP/rabish-artifact/rabish-debug.apk"
+          ls -lh "$RUNNER_TEMP/rabish-artifact/rabish-debug.apk"
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: rabish-debug-apk
-          path: mobile/android/fenix/app/build/outputs/apk/**/*.apk
+          path: ${{ runner.temp }}/rabish-artifact/rabish-debug.apk
           if-no-files-found: error
           retention-days: 14
