@@ -44,22 +44,21 @@ jobs:
       - name: Bootstrap Firefox for Android toolchain
         run: env -u MOZCONFIG ./mach --no-interactive bootstrap --application-choice="GeckoView/Firefox for Android Artifact Mode"
 
-      - name: Create Rabish Android mozconfig
+      - name: Preserve bootstrap mozconfig and add Fenix branding
         run: |
-          cat > "$RUNNER_TEMP/rabish-android.mozconfig" <<'EOF'
-          ac_add_options --enable-project=mobile/android
-          ac_add_options --target=aarch64-linux-android
-          ac_add_options --enable-android-subproject=fenix
-          ac_add_options --with-branding=mobile/android/branding/nightly
-          EOF
+          test -s mozconfig
+          cp mozconfig "$RUNNER_TEMP/rabish-android.mozconfig"
+          grep -q -- '--enable-android-subproject=fenix' "$RUNNER_TEMP/rabish-android.mozconfig" || echo 'ac_add_options --enable-android-subproject=fenix' >> "$RUNNER_TEMP/rabish-android.mozconfig"
+          grep -q -- '--with-branding=mobile/android/branding/nightly' "$RUNNER_TEMP/rabish-android.mozconfig" || echo 'ac_add_options --with-branding=mobile/android/branding/nightly' >> "$RUNNER_TEMP/rabish-android.mozconfig"
           echo "MOZCONFIG=$RUNNER_TEMP/rabish-android.mozconfig" >> "$GITHUB_ENV"
+          echo "Effective mozconfig:"
+          cat "$RUNNER_TEMP/rabish-android.mozconfig"
 
       - name: Configure Firefox for Android
         run: ./mach configure
 
       - name: Verify Android build configuration
         run: |
-          echo "MOZCONFIG=$MOZCONFIG"
           ./mach environment --format json > "$RUNNER_TEMP/moz-environment.json"
           OBJDIR="$(python3 -c 'import json,os; print(json.load(open(os.environ["RUNNER_TEMP"] + "/moz-environment.json"))["topobjdir"])')"
           echo "OBJDIR=$OBJDIR"
