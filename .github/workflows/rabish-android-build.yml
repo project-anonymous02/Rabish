@@ -9,6 +9,9 @@ on:
       - "mobile/android/**"
       - ".github/workflows/rabish-android-build.yml"
 
+env:
+  MOZCONFIG: mobile/android/config/mozconfigs/android-aarch64/fenix-debug
+
 permissions:
   contents: read
 
@@ -46,6 +49,11 @@ jobs:
 
       - name: Configure Firefox for Android
         run: ./mach configure
+
+      - name: Verify Android build configuration
+        run: |
+          test -f obj-aarch64-linux-android/config.status.json
+          test -f obj-aarch64-linux-android/buildid.h
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
