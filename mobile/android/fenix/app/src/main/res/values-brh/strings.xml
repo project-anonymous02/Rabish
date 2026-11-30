@@ -66,7 +66,7 @@
   <!-- Text for the menu button to remove a recently saved bookmark from the user's home screen -->
   <string name="home_bookmarks_menu_item_remove">مٹائفبو</string>
   <!-- About content. %1$s is the name of the app (for example "Firefox"). -->
-  <string name="about_content" tools:ignore="BrandUsage">دا %1$s اے Mozilla جوڈ کرینے۔</string>
+  <string name="about_content" tools:ignore="BrandUsage">دا %1$s اے Nata جوڈ کرینے۔</string>
   <!--
     Private Browsing
 
@@ -380,7 +380,7 @@
   -->
   <string name="onboarding_home_content_description_close_button">بند</string>
   <!-- Title for the privacy preferences dialog shown during onboarding. Note: The word "Firefox" should NOT be translated. -->
-  <string name="onboarding_preferences_dialog_title" tools:ignore="BrandUsage">Firefox اے بہتر کننگ کن نن تون کمک کبو</string>
+  <string name="onboarding_preferences_dialog_title" tools:ignore="BrandUsage">Rabish اے بہتر کننگ کن نن تون کمک کبو</string>
   <!-- Title for the crash reporting option in the privacy preferences dialog shown during onboarding. -->
   <string name="onboarding_preferences_dialog_crash_reporting_title">تینٹ پننگ نا رپورٹ اتے رائ کے</string>
   <!-- Description for the crash reporting option in the privacy preferences dialog shown during onboarding. -->
@@ -401,14 +401,14 @@
   <!-- Positive button label for the privacy preferences dialog shown during onboarding. -->
   <string name="onboarding_preferences_dialog_positive_button">مس</string>
   <!-- Terms of service onboarding title card label. 'Firefox' intentionally hardcoded here -->
-  <string name="onboarding_welcome_to_firefox" tools:ignore="BrandUsage">Firefox ٹی ببوخیرٹ</string>
+  <string name="onboarding_welcome_to_firefox" tools:ignore="BrandUsage">Rabish ٹی ببوخیرٹ</string>
   <!-- Terms of use (ToU) onboarding redesign title. -->
   <string name="onboarding_redesign_tou_title" tools:ignore="UnusedResources">کل آن جوان Android ویبگشت کروک اے ملبو</string>
   <!--
     Terms of use (ToU) second body text. 'Firefox' is intentionally hardcoded.
     %1$s is replaced by an active link, using onboarding_redesign_tou_body_two_link_text as text (“Privacy Notice”).
   -->
-  <string name="onboarding_redesign_tou_body_two" tools:ignore="BrandUsage,UnusedResources">دا Firefox نما رازداری نا خیال تخک. ننا %1$s ٹی پین ہیل کبو.</string>
+  <string name="onboarding_redesign_tou_body_two" tools:ignore="BrandUsage,UnusedResources">دا Rabish نما رازداری نا خیال تخک. ننا %1$s ٹی پین ہیل کبو.</string>
   <!-- Used as text for the link in onboarding_redesign_tou_body_two. -->
   <string name="onboarding_redesign_tou_body_two_link_text" tools:ignore="UnusedResources">رازداری نا نوٹس</string>
   <!-- Terms of use (ToU) onboarding page continue button label. -->
@@ -424,7 +424,7 @@
   <!-- Set to default browser onboarding redesign body. -->
   <string name="onboarding_redesign_set_default_browser_body" tools:ignore="UnusedResources">اسہ دو خلنگ اس کمپنی تے نما کلک اتا جاسوسی کننگ ان توننگ ٹی کمک کیک.</string>
   <!-- Sync onboarding redesign title. 'Firefox' is intentionally hardcoded. -->
-  <string name="onboarding_redesign_sync_title" tools:ignore="BrandUsage,UnusedResources">ہر جا کہ Firefox استعمال کیرے ہمگام کبو</string>
+  <string name="onboarding_redesign_sync_title" tools:ignore="BrandUsage,UnusedResources">ہر جا کہ Rabish استعمال کیرے ہمگام کبو</string>
   <!-- Sync onboarding redesign body. -->
   <string name="onboarding_redesign_sync_body" tools:ignore="UnusedResources">نشانیک، ٹیباک، و کلیت لوزاتے ہر ڈیوائس ٹی البو. کل انکریپشن تون محفوظ.</string>
   <!-- Sync onboarding redesign positive button text. -->
@@ -447,7 +447,7 @@
     Terms of use (ToU) onboarding body line two. 'Firefox' is intentionally hardcoded.
     %1$s is replaced by an active link, using nova_onboarding_tou_body_line_2_link_text as text (“Privacy Notice”).
   -->
-  <string name="nova_onboarding_tou_body_line_2" tools:ignore="BrandUsage">دا Firefox نما رازداری نا خیال تخک. ننا %1$s ٹی پین ہیل کبو.</string>
+  <string name="nova_onboarding_tou_body_line_2" tools:ignore="BrandUsage">دا Rabish نما رازداری نا خیال تخک. ننا %1$s ٹی پین ہیل کبو.</string>
   <!-- Terms of use (ToU) onboarding body line two link text for nova_onboarding_tou_body_line_2. -->
   <string name="nova_onboarding_tou_body_line_2_link_text">رازداری نا نوٹس</string>
   <!-- "Set to default" onboarding title. -->
@@ -469,7 +469,7 @@
   <!-- Marketing onboarding body link text. -->
   <string name="nova_onboarding_marketing_body_link_text_1">پین ہیل کبو</string>
   <!-- Marketing onboarding primary button text. 'Firefox' is intentionally hardcoded. -->
-  <string name="nova_onboarding_marketing_primary_button_text" tools:ignore="BrandUsage,UnusedResources">Firefox اے کمک کبو</string>
+  <string name="nova_onboarding_marketing_primary_button_text" tools:ignore="BrandUsage,UnusedResources">Rabish اے کمک کبو</string>
   <!-- Marketing onboarding primary button text. -->
   <string name="nova_onboarding_marketing_primary_button_text_3">جی آؤ</string>
   <!-- Marketing onboarding secondary button text. -->
@@ -477,7 +477,7 @@
   <!-- Marketing onboarding secondary button text. -->
   <string name="nova_onboarding_marketing_secondary_button_text_2">اخہ</string>
   <!-- Notifications onboarding subtitle. 'Firefox' is intentionally hardcoded. -->
-  <string name="nova_onboarding_notifications_subtitle" tools:ignore="BrandUsage,UnusedResources">Firefox نا پوسکنا رازداری نا خاصیت اتے ہربو تاکہ نم ہمیشہ تیائبو کہ امر محفوظ سلیرے.</string>
+  <string name="nova_onboarding_notifications_subtitle" tools:ignore="BrandUsage,UnusedResources">Rabish نا پوسکنا رازداری نا خاصیت اتے ہربو تاکہ نم ہمیشہ تیائبو کہ امر محفوظ سلیرے.</string>
   <!-- Notifications onboarding button. -->
   <string name="nova_onboarding_notifications_button">اعلاناتےملبو</string>
   <plurals name="nova_onboarding_customize_prompt_body" tools:ignore="UnusedResources">
@@ -1469,7 +1469,7 @@
   <!-- Content description announced when a device is selected in the share dialog -->
   <string name="send_to_devices_device_selected_content_description">گچین مروک</string>
   <!-- The dialog text shown when additional devices are not available -->
-  <string name="sync_connect_device_dialog" tools:ignore="BrandUsage">ٹیب اس رائ کننگ کن، کم ان کم اسہ پین ڈیوائس ٹی Firefox ٹی سائن ان کبو.</string>
+  <string name="sync_connect_device_dialog" tools:ignore="BrandUsage">ٹیب اس رائ کننگ کن، کم ان کم اسہ پین ڈیوائس ٹی Rabish ٹی سائن ان کبو.</string>
   <!-- Add new device screen title -->
   <string name="sync_add_new_device_title">ڈیوائس اے رائ کبو</string>
   <!-- Send tab to synced devices: Authentication error button - Allows user to re-authenticate -->
@@ -1478,7 +1478,7 @@
     Text shown in the notification that pops up to remind the user to set fenix as default browser.
     The app name is in the text, due to limitations with localizing Nimbus experiments
   -->
-  <string name="nimbus_notification_default_browser_text" tools:ignore="BrandUsage,UnusedResources">دا Firefox اے تینا اصل ویبگشت کروک جوڑ کبو</string>
+  <string name="nimbus_notification_default_browser_text" tools:ignore="BrandUsage,UnusedResources">دا Rabish اے تینا اصل ویبگشت کروک جوڑ کبو</string>
   <!--
     Privacy report notification
 
@@ -1542,7 +1542,7 @@
   <!-- Text shown for settings option for sign with email -->
   <string name="sign_in_with_email">یا ای میل تون</string>
   <!-- Text shown for settings option for create new account text.'Firefox' intentionally hardcoded here. -->
-  <string name="sign_in_create_account_text" tools:ignore="BrandUsage"><![CDATA[اکاونٹ اف؟ <u>جوڑ کبو</u> تاکہ Firefox ایلو ڈیوائس اتیتون ہمگام مرے.]]></string>
+  <string name="sign_in_create_account_text" tools:ignore="BrandUsage"><![CDATA[اکاونٹ اف؟ <u>جوڑ کبو</u> تاکہ Rabish ایلو ڈیوائس اتیتون ہمگام مرے.]]></string>
   <!-- Title of the confirmation dialog shown when the user signs out of their account -->
   <string name="sign_out_dialog_title">اکاونٹ ان سائن اوٹ کیرے؟</string>
   <!-- Body of the confirmation dialog shown when the user signs out of their account -->
@@ -1762,7 +1762,7 @@
   <!-- Browser menu button that removes a shortcut from the home fragment -->
   <string name="browser_menu_remove_from_shortcuts">شارٹ کٹ اتیان کشبو</string>
   <!-- Text displayed when user has no tabs that have been synced -->
-  <string name="synced_tabs_no_tabs" tools:ignore="BrandUsage">نما ایلو ڈیوائس اتیا Firefox ٹی ہچو ٹیب ملوک اف.</string>
+  <string name="synced_tabs_no_tabs" tools:ignore="BrandUsage">نما ایلو ڈیوائس اتیا Rabish ٹی ہچو ٹیب ملوک اف.</string>
   <!-- Text displayed on a button in the synced tabs screen to link users to sign in when a user is not signed in to Firefox Sync -->
   <string name="synced_tabs_sign_in_button">ہمگام کننگ کن سائن ان کبو</string>
   <!--
@@ -2003,7 +2003,7 @@
   -->
   <string name="certificate_warning_homepage_card_update_now_button" tools:ignore="UnusedResources">داسہ اپڈیٹ کبو</string>
   <!-- Push notification title about old Firefox version. Note: The word "Firefox" should NOT be translated. -->
-  <string name="certificate_warning_push_notification_pnw2_title" tools:ignore="BrandUsage,UnusedResources">نم Firefox نا متکنو ورژن اسیٹی ارے</string>
+  <string name="certificate_warning_push_notification_pnw2_title" tools:ignore="BrandUsage,UnusedResources">نم Rabish نا متکنو ورژن اسیٹی ارے</string>
   <!-- Subtitle for a setup checklist with 3 steps when the first task is completed. -->
   <string name="setup_checklist_subtitle_3_steps_first_step">جوان شروع! نم 3 قدم ان 1 اس پورہ کرینورے.</string>
   <!-- Subtitle for a setup checklist with 3 steps completed state. %1$s is the name of the app (for example "Firefox"). -->

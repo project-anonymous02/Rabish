@@ -72,7 +72,7 @@
   <!-- Text for the menu button to remove a recently saved bookmark from the user's home screen -->
   <string name="home_bookmarks_menu_item_remove">Sil</string>
   <!-- About content. %1$s is the name of the app (for example "Firefox"). -->
-  <string name="about_content" tools:ignore="BrandUsage">%1$s Mozilla tərəfindən hazırlanıb.</string>
+  <string name="about_content" tools:ignore="BrandUsage">%1$s Nata tərəfindən hazırlanıb.</string>
   <!--
     Private Browsing
 
@@ -481,7 +481,7 @@
   -->
   <string name="fxa_received_tab_channel_name">Alınan vərəqlər</string>
   <!-- Description of the "receive tabs" notification channel. Displayed in the "App notifications" system settings for the app -->
-  <string name="fxa_received_tab_channel_description" tools:ignore="BrandUsage">Digər Firefox cihazlarından alınan vərəqlər üçün bildirişlər.</string>
+  <string name="fxa_received_tab_channel_description" tools:ignore="BrandUsage">Digər Rabish cihazlarından alınan vərəqlər üçün bildirişlər.</string>
   <!-- The body for these is the URL of the tab received -->
   <string name="fxa_tab_received_notification_name">Vərəq alındı</string>
   <!-- %s is the device name -->
@@ -593,7 +593,7 @@
   <!-- Title of the active section on the studies list -->
   <string name="studies_active">Aktiv</string>
   <!-- Description for studies. Note: The word "Firefox" should NOT be translated -->
-  <string name="studies_description_4" tools:ignore="BrandUsage">Firefox özəllikləri sınamaq üçün istifadəçiləri təsadüfi seçir və bu, keyfiyyəti hamı üçün yaxşılaşdırır.</string>
+  <string name="studies_description_4" tools:ignore="BrandUsage">Rabish özəllikləri sınamaq üçün istifadəçiləri təsadüfi seçir və bu, keyfiyyəti hamı üçün yaxşılaşdırır.</string>
   <!-- Learn more link for studies, links to an article for more information about studies. -->
   <string name="studies_learn_more">Ətraflı öyrən</string>
   <!--

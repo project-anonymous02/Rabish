@@ -158,12 +158,12 @@
   -->
   <string name="search_engine_icon_content_description_1">Meklētājs: %s</string>
   <!-- Title for the privacy preferences dialog shown during onboarding. Note: The word "Firefox" should NOT be translated. -->
-  <string name="onboarding_preferences_dialog_title" tools:ignore="BrandUsage">Palīdziet mums uzlabot Firefox</string>
+  <string name="onboarding_preferences_dialog_title" tools:ignore="BrandUsage">Palīdziet mums uzlabot Rabish</string>
   <!-- Learn more link for the crash reporting option in the privacy preferences dialog shown during onboarding. -->
   <string name="onboarding_preferences_dialog_crash_reporting_learn_more_2">Uzzināt vairāk</string>
   <!-- Body text for the startup crash page. %s is the name of the app (for example "Firefox") -->
   <string name="startup_crash_body">Atverot %s, radās problēma.\n\nAvārijas ziņojuma nosūtīšana palīdz mums diagnosticēt un novērst problēmas ar pārlūkprogrammu. Ziņojumos var būt ietverti personas vai sensitīvi dati.</string>
-  <string name="onboarding_preferences_dialog_usage_data_description_2" tools:ignore="BrandUsage">Dati par jūsu ierīci, aparatūras konfigurāciju un to, kā jūs izmantojat Firefox, palīdz uzlabot funkcijas, veiktspēju un stabilitāti ikvienam.</string>
+  <string name="onboarding_preferences_dialog_usage_data_description_2" tools:ignore="BrandUsage">Dati par jūsu ierīci, aparatūras konfigurāciju un to, kā jūs izmantojat Rabish, palīdz uzlabot funkcijas, veiktspēju un stabilitāti ikvienam.</string>
   <string name="onboarding_preferences_dialog_usage_data_learn_more_2">Uzzināt vairāk</string>
   <!-- Terms of use (ToU) second subheader. -->
   <string name="onboarding_redesign_tou_subheader_two" tools:ignore="UnusedResources">Automātiska aizsardzība pret izsekošanu</string>
@@ -171,7 +171,7 @@
     Terms of use (ToU) third body text. 'Firefox' and 'Mozilla' are intentionally hardcoded.
     %1$s is replaced by an active link using onboarding_redesign_tou_body_three_link_text as text (“Manage Settings”).
   -->
-  <string name="onboarding_redesign_tou_body_three" tools:ignore="BrandUsage,UnusedResources">Lai palīdzētu uzlabot pārlūku, Firefox nosūta diagnostikas un mijiedarbības datus Mozilla. %1$s</string>
+  <string name="onboarding_redesign_tou_body_three" tools:ignore="BrandUsage,UnusedResources">Lai palīdzētu uzlabot pārlūku, Rabish nosūta diagnostikas un mijiedarbības datus Mozilla. %1$s</string>
   <!-- Used as text for the link in onboarding_redesign_tou_body_three. -->
   <string name="onboarding_redesign_tou_body_three_link_text" tools:ignore="UnusedResources">Pārvaldīt iestatījumus</string>
   <!-- Terms of use (ToU) onboarding page continue button label. -->
@@ -179,7 +179,7 @@
   <!-- Onboarding label for 'Continue' button. -->
   <string name="onboarding_redesign_continue_button" tools:ignore="UnusedResources">Turpināt</string>
   <!-- Marketing onboarding page title. 'Firefox' is intentionally hardcoded. -->
-  <string name="onboarding_marketing_redesign_title" tools:ignore="BrandUsage">Palīdziet mums attīstīt Firefox</string>
+  <string name="onboarding_marketing_redesign_title" tools:ignore="BrandUsage">Palīdziet mums attīstīt Rabish</string>
   <!-- Set to default browser onboarding redesign title. -->
   <string name="onboarding_redesign_set_default_browser_title" tools:ignore="UnusedResources">Iegūsti automātisku aizsardzību pret izsekošanu pēc noklusējuma</string>
   <!-- Set to default browser onboarding redesign body. -->
@@ -194,7 +194,7 @@
     Terms of use (ToU) onboarding body line three. 'Firefox' and 'Mozilla' are intentionally hardcoded.
     %1$s is replaced by an active link, using nova_onboarding_tou_body_line_3_link_text as text (“Manage Settings”).
   -->
-  <string name="nova_onboarding_tou_body_line_3" tools:ignore="BrandUsage">Lai palīdzētu uzlabot pārlūku, Firefox nosūta diagnostikas un mijiedarbības datus Mozilla. %1$s</string>
+  <string name="nova_onboarding_tou_body_line_3" tools:ignore="BrandUsage">Lai palīdzētu uzlabot pārlūku, Rabish nosūta diagnostikas un mijiedarbības datus Mozilla. %1$s</string>
   <!-- Terms of use (ToU) onboarding body line three link text for nova_onboarding_tou_body_line_3. -->
   <string name="nova_onboarding_tou_body_line_3_link_text">Pārvaldīt iestatījumus</string>
   <!-- "Set to default" onboarding title. -->
@@ -212,7 +212,7 @@
   <!-- Marketing onboarding title. -->
   <string name="nova_onboarding_marketing_title">Palīdziet mums veidot labāku internetu</string>
   <!-- Marketing onboarding body. 'Firefox' and 'Mozilla' are intentionally hardcoded. -->
-  <string name="nova_onboarding_marketing_body_3" tools:ignore="BrandUsage,UnusedResources">Jūs varat palīdzēt mums sasniegt vairāk cilvēku, ļaujot Mozilla informēt kanālus, kuros mēs reklamējam Firefox, ka esat Firefox lietotājs.</string>
+  <string name="nova_onboarding_marketing_body_3" tools:ignore="BrandUsage,UnusedResources">Jūs varat palīdzēt mums sasniegt vairāk cilvēku, ļaujot Mozilla informēt kanālus, kuros mēs reklamējam Rabish, ka esat Rabish lietotājs.</string>
   <!-- Marketing onboarding body link text. -->
   <string name="nova_onboarding_marketing_body_link_text_1">Uzzināt vairāk</string>
   <!-- Text preview for smaller sized widgets -->
@@ -591,7 +591,7 @@
   <!-- Text displayed when sync is offline and cannot be accessed -->
   <string name="sync_offline">Bezsaistē</string>
   <!-- The dialog text shown when additional devices are not available -->
-  <string name="sync_connect_device_dialog" tools:ignore="BrandUsage">Lai nosūtītu cilni, jāpiesakās Firefox vismaz vienā citā ierīcē.</string>
+  <string name="sync_connect_device_dialog" tools:ignore="BrandUsage">Lai nosūtītu cilni, jāpiesakās Rabish vismaz vienā citā ierīcē.</string>
   <!-- Confirmation dialog button -->
   <string name="sync_confirmation_button">Sapratu</string>
   <!-- Send tab to synced devices: Authentication error title - Message asking the user to re-authenticate -->
@@ -603,7 +603,7 @@
   <!-- Send tab to synced devices: Empty state title - Displayed when the user has no synced devices -->
   <string name="sync_send_tab_empty_state_title">Nav savienota neviena ierīce</string>
   <!-- Send tab to synced devices: Empty state message - Displayed when the user has no synced devices -->
-  <string name="sync_send_tab_empty_state_description" tools:ignore="BrandUsage">Lai nosūtītu cilni, jāpiesakās Firefox vismaz vienā citā ierīcē.</string>
+  <string name="sync_send_tab_empty_state_description" tools:ignore="BrandUsage">Lai nosūtītu cilni, jāpiesakās Rabish vismaz vienā citā ierīcē.</string>
   <!-- Send tab to synced devices: Empty state link - Displayed when the user has no synced devices -->
   <string name="sync_send_tab_empty_state_link">Uzzini, kā pievienot ierīci</string>
   <!-- Send tab to synced devices: Connectivity Error title -->
@@ -616,7 +616,7 @@
     Text shown in the notification that pops up to remind the user to set fenix as default browser.
     The app name is in the text, due to limitations with localizing Nimbus experiments
   -->
-  <string name="nimbus_notification_default_browser_text" tools:ignore="BrandUsage,UnusedResources">Padarīt Firefox par noklusējuma pārlūku</string>
+  <string name="nimbus_notification_default_browser_text" tools:ignore="BrandUsage,UnusedResources">Padarīt Rabish par noklusējuma pārlūku</string>
   <!--
     Privacy report notification
 
