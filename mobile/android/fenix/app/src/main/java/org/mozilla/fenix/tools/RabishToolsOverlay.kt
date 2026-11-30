@@ -53,6 +53,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -463,6 +464,16 @@ private fun EditorScreen(
                 Text(status, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
                 Text("Eksekusi JavaScript/Python/native belum diaktifkan.", fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(12.dp))
+                Text("CPU budget", fontWeight = FontWeight.SemiBold)
+                Text(
+                    "${RabishToolsCpuBudget.workerCount} worker paralel · ${RabishToolsCpuBudget.reservedCores} core disisakan untuk browser/UI",
+                    fontFamily = FontFamily.Monospace, fontSize = 11.sp,
+                )
+                Text(
+                    "Preview dan pekerjaan CPU internal diproses di worker terpisah. Batas ini akan dipakai runtime tools saat mesin eksekusi diaktifkan.",
+                    fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
         Text(status, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
@@ -472,7 +483,9 @@ private fun EditorScreen(
 @Composable
 private fun StaticToolPreview(tool: RabishToolsStore.Tool, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val html = remember(tool) { staticPreview(tool) }
+    val html by produceState(initialValue = "", tool) {
+        value = withContext(RabishToolsCpuBudget.dispatcher) { staticPreview(tool) }
+    }
     val webView = remember(context) { safePreviewWebView(context) }
     DisposableEffect(webView) {
         onDispose {
