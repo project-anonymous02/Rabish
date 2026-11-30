@@ -106,7 +106,9 @@ internal fun RabishToolsOverlay() {
     var newFileName by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
-    var status by remember { mutableStateOf("Tools siap. Preview web mendukung JavaScript dan akses internet.") }
+    var status by remember { mutableStateOf("Tools siap. JavaScript dapat dijalankan melalui Console.") }
+    var consoleOutput by remember { mutableStateOf("Belum ada eksekusi.") }
+    var isExecuting by remember { mutableStateOf(false) }
     var dragX by remember { mutableFloatStateOf(0f) }
     var dragY by remember { mutableFloatStateOf(0f) }
 
@@ -120,6 +122,25 @@ internal fun RabishToolsOverlay() {
             toolWindowMinimized = false
             toolWindowDragX = 0f
             toolWindowDragY = 0f
+        }
+    }
+
+    fun runJavaScript(tool: RabishToolsStore.Tool) {
+        val candidate = selectedFile.takeIf { it.substringAfterLast('.', "").lowercase(Locale.ROOT) in setOf("js", "mjs", "cjs") } ?: "main.js"
+        val source = tool.files[candidate]
+        if (source == null) {
+            consoleOutput = "File JavaScript tidak ditemukan. Buat main.js atau pilih file .js."
+            tab = EditorTab.CONSOLE
+            return
+        }
+        scope.launch {
+            isExecuting = true
+            tab = EditorTab.CONSOLE
+            consoleOutput = "Menjalankan $candidate..."
+            val result = runCatching { withContext(RabishToolsCpuBudget.dispatcher) { RabishJavaScriptRuntime.execute(source) } }
+            consoleOutput = result.fold({ it.formatted() }, { "Runtime error: ${it.message}" })
+            status = if (result.isSuccess && result.getOrThrow().succeeded) "JavaScript selesai." else "JavaScript berhenti dengan error atau batas waktu."
+            isExecuting = false
         }
     }
 
@@ -240,12 +261,13 @@ internal fun RabishToolsOverlay() {
                     } else {
                         selected?.let { tool ->
                             EditorScreen(
-                                tool, selectedFile, tab, status,
+                                tool, selectedFile, tab, status, consoleOutput, isExecuting,
                                 onBack = { page = PanelPage.LIST; scope.launch { refreshTools() } },
                                 onFileSelected = { selectedFile = it },
                                 onTabSelected = { tab = it },
                                 onChanged = { selected = it },
                                 onAddFile = { newFileName = ""; newFileDialog = true },
+                                onRunScript = { runJavaScript(tool) },
                                 onSave = {
                                     scope.launch {
                                         val result = runCatching { withContext(Dispatchers.IO) { store.save(tool) } }
@@ -409,11 +431,14 @@ private fun EditorScreen(
     selectedFile: String,
     tab: EditorTab,
     status: String,
+    consoleOutput: String,
+    isExecuting: Boolean,
     onBack: () -> Unit,
     onFileSelected: (String) -> Unit,
     onTabSelected: (EditorTab) -> Unit,
     onChanged: (RabishToolsStore.Tool) -> Unit,
     onAddFile: () -> Unit,
+    onRunScript: () -> Unit,
     onSave: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().padding(10.dp)) {
@@ -462,16 +487,22 @@ private fun EditorScreen(
                 Text("Rabish Tools Console", fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
                 Text(status, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
-                Text("Web preview menjalankan JavaScript. Runtime bahasa lain akan tersedia melalui engine terpisah.", fontSize = 11.sp,
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Button(onClick = onRunScript, enabled = !isExecuting) { Text(if (isExecuting) "Menjalankan..." else "Jalankan JS") }
+                    Text("main.js / file .js terpilih", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text(consoleOutput, fontFamily = FontFamily.Monospace, fontSize = 11.sp,
+                    modifier = Modifier.weight(1f).fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(6.dp)).padding(8.dp))
+                Text("Engine JavaScript terpisah Â· tanpa akses class Java Â· timeout 3 detik Â· output 32 KB.", fontSize = 10.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(8.dp))
                 Text("CPU budget", fontWeight = FontWeight.SemiBold)
                 Text(
                     "${RabishToolsCpuBudget.workerCount} worker paralel Â· ${RabishToolsCpuBudget.reservedCores} core disisakan untuk browser/UI",
                     fontFamily = FontFamily.Monospace, fontSize = 11.sp,
                 )
                 Text(
-                    "Preview dan pekerjaan CPU internal diproses di worker terpisah. Batas ini akan dipakai runtime tools saat mesin eksekusi diaktifkan.",
+                    "Eksekusi JavaScript berjalan di worker pool terbatas; satu core logis disisakan bila perangkat memiliki lebih dari satu core.",
                     fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -550,32 +581,5 @@ private fun staticPreview(tool: RabishToolsStore.Tool): String {
         "font-src https: http: data:; media-src https: http: blob:; " +
         "frame-src https: http:; object-src 'none'; base-uri 'none'; form-action https: http:"
     val safeCss = css.replace("</style", "<\\/style", ignoreCase = true)
-    val headInjection = "<meta http-equiv=\"Content-Security-Policy\" content=\"$csp\"><style>$safeCss</style>"
-    var output = if (Regex("<head[^>]*>", RegexOption.IGNORE_CASE).containsMatchIn(html)) {
-        html.replace(Regex("</head>", RegexOption.IGNORE_CASE), "$headInjection</head>")
-    } else {
-        "<head>$headInjection</head>$html"
-    }
-
-    // main.js is a project-local source file. Inline only this bounded project file so the
-    // preview can execute it without granting WebView access to app files or content URIs.
-    val alreadyLoadsMain = Regex("<script[^>]+src\\s*=\\s*['\"][^'\"]*main\\.js(?:[?#][^'\"]*)?['\"]", RegexOption.IGNORE_CASE)
-        .containsMatchIn(output)
-    if (js.isNotBlank() && !alreadyLoadsMain) {
-        val safeJs = js.replace(Regex("</script", RegexOption.IGNORE_CASE), "<\\\\/script")
-        val script = "<script>$safeJs</script>"
-        output = if (Regex("</body>", RegexOption.IGNORE_CASE).containsMatchIn(output)) {
-            output.replace(Regex("</body>", RegexOption.IGNORE_CASE), "$script</body>")
-        } else output + script
-    }
-    return output
-}
-
-private class SimpleSyntaxHighlighting(private val extension: String) : VisualTransformation {
-    override fun filter(text: AnnotatedString): TransformedText {
-        val source = text.text
-        val pattern = when (extension.lowercase(Locale.ROOT).removePrefix(".")) {
-            "kt", "kts", "java", "gradle", "aidl" -> "\\b(package|import|class|interface|object|fun|val|var|override|private|protected|public|internal|data|sealed|enum|companion|suspend|inline|return|if|else|when|for|while|try|catch|throw|null|true|false|new|static|final|void|extends|implements)\\b"
-            "py", "pyw", "pyi" -> "\\b(def|class|return|import|from|if|else|elif|for|while|try|except|with|as|True|False|None|async|await|yield|lambda|pass)\\b"
-            "html", "htm", "xml", "svg" -> "</?[A-Za-z][^>]*>|&[A-Za-z0-9#]+;"
-            "css", "scss" -> "[.#]?[A-Za-z_-][A-Za-z0-9_-]*(?¢ëiºÛkºwµç_ºYhºÚn¶Æ¯yÛhşiíıø¥zÏÜ¢jh²*?¢ëiºßÛjÈhÚ,µÚ.¶ÜmFéÜjßæßßŠW¬ıÊ&¦‹"£ú.¶›­ı¶¬†‰í¢Ë]¢ëmÆÛh¾'°¶ŸºYhºÚn¶Šî±è^iÙõÓOæßßŠW¬ıÊ&¦‹"£ú.¶›­ı¶¬†‰í¢Ë]¢ëmÆßíj)g×M?š{~)^³÷(šš,ŠèºÚn·öÚ²'¶‹-v‹­·m¢øÂ–«¶ÊŠ
+    val headInjection = "<meta http-equiv=\"Contf‹­¦ëm®éÜj×~ée¢ëiºÛ½çm£ù§·÷â•ë?r‰©¢È¨ş‹­¦ëm«!¶Šç²×hºÛqµ§q«š{~)^³÷(šš,ŠèºÚn·öÚ²h®{-v‹­·m¢øÂØ^~ée¢ëiºÚ+ºÇ¡y§g×M?š{~)^³÷(šš,ŠèºÚn·öÚ²h®{-v‹­·µ¨¥Ÿ]4şiíıø¥zÏÜ¢jh²*?¢ëiºßÛjÈm¢¹ìµÚ.¶Üm¶‹â{
+Z®Û(~+
