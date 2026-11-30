@@ -84,6 +84,7 @@ import org.mozilla.fenix.onboarding.continuous.ContinuousOnboardingFeature
 import org.mozilla.fenix.settings.downloads.DownloadLocationManager
 import org.mozilla.fenix.summarization.SummarizationNavigator
 import org.mozilla.fenix.termsofuse.store.Surface
+import org.mozilla.fenix.tools.RabishToolsOverlay
 import org.mozilla.fenix.utils.Settings
 
 /** Fragment used for browsing the web within the main app. */
@@ -155,6 +156,28 @@ class BrowserFragment : BaseBrowserFragment(), UserInteractionHandler, SystemIns
 
     override fun initializeUI(view: View, tab: SessionState) {
         super.initializeUI(view, tab)
+
+        // Keep one tools overlay across selected-tab updates; initializeUI can run more than once.
+        if (binding.browserLayout.findViewWithTag<View>("rabish-tools-overlay") == null) {
+            androidx.compose.ui.platform.ComposeView(requireContext()).apply {
+                tag = "rabish-tools-overlay"
+                setViewCompositionStrategy(
+                    androidx.compose.ui.platform.ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
+                )
+                setContent {
+                    org.mozilla.fenix.theme.FirefoxTheme {
+                        RabishToolsOverlay()
+                    }
+                }
+                binding.browserLayout.addView(
+                    this,
+                    androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams(
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    )
+                )
+            }
+        }
 
         val context = requireContext()
         val components = context.components
