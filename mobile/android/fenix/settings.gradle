@@ -3,6 +3,10 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 pluginManagement {
+    plugins {
+        id 'com.chaquo.python' version '17.2.0'
+    }
+
     if (!gradle.root.hasProperty("mozconfig")){
         apply from: file('../gradle/mozconfig.gradle')
     } else {
