@@ -1,18 +1,24 @@
-![Firefox Browser](./docs/readme/readme-banner.svg)
+# Rabish
 
-[Firefox](https://firefox.com/) is a fast, reliable and private web browser from the non-profit [Mozilla organization](https://mozilla.org/).
+**Rabish** is an independent, Firefox-based web browser project maintained by **Nata**.
 
-### Contributing
+This repository is a fork of the [Mozilla Firefox source code](https://github.com/mozilla-firefox/firefox). Rabish builds on Firefox's browser platform and Gecko engine, with the goal of developing a distinct browser experience.
 
-To learn how to contribute to Firefox read the [Firefox Contributors' Quick Reference document](https://firefox-source-docs.mozilla.org/contributing/contribution_quickref.html).
+## Project identity
 
-We use [bugzilla.mozilla.org](https://bugzilla.mozilla.org/) as our issue tracker, please file bugs there.
+- **Product name:** Rabish
+- **Developer:** Nata
+- **Upstream project:** Mozilla Firefox
+- **Source repository:** [project-anonymous02/Rabish](https://github.com/project-anonymous02/Rabish)
 
-### Resources
+## Development
 
-* [Firefox Source Docs](https://firefox-source-docs.mozilla.org/) is our primary documentation repository
-* Nightly development builds can be downloaded from [Firefox Nightly page](https://www.mozilla.org/firefox/channel/desktop/#nightly)
+Rabish inherits a large portion of its codebase, build system, and engineering practices from Firefox. Technical identifiers, package namespaces, Gecko/Firefox engine references, upstream integration points, and required license notices may therefore continue to use their original names. These are intentionally preserved where changing them could break builds, compatibility, attribution, or update workflows.
 
-If you have a question about developing Firefox, and can't find the solution
-on [Firefox Source Docs](https://firefox-source-docs.mozilla.org/), you can try asking your question on Matrix at
-chat.mozilla.org in the [Introduction channel](https://chat.mozilla.org/#/room/#introduction:mozilla.org).
+For information about the underlying platform and how to build it, consult the [Firefox Source Documentation](https://firefox-source-docs.mozilla.org/).
+
+## Licensing and attribution
+
+Rabish is derived from Mozilla Firefox. Source files remain subject to their applicable upstream license headers and notices. Much of Firefox is distributed under the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/); check individual files and bundled components for their specific license terms.
+
+Rabish is an independent fork and is not an official Mozilla product.
