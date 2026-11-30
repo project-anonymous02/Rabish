@@ -20,7 +20,7 @@ jobs:
   assemble-debug:
     name: Assemble Rabish debug APK
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -40,6 +40,12 @@ jobs:
           test -x "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses
           "$SDKMANAGER" --install "platform-tools" "platforms;android-37.2" "build-tools;37.0.0"
+
+      - name: Bootstrap Firefox for Android toolchain
+        run: ./mach --no-interactive bootstrap --application-choice="GeckoView/Firefox for Android"
+
+      - name: Configure Firefox for Android
+        run: ./mach configure
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
