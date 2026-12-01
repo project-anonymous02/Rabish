@@ -43,6 +43,24 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      - name: Preflight Chaquopy Gradle plugin resolution
+        run: |
+          SMOKE_DIR="$RUNNER_TEMP/chaquopy-smoke"
+          mkdir -p "$SMOKE_DIR"
+          cat > "$SMOKE_DIR/settings.gradle" <<'EOF'
+          pluginManagement {
+              repositories {
+                  mavenCentral()
+              }
+          }
+          EOF
+          cat > "$SMOKE_DIR/build.gradle" <<'EOF'
+          plugins {
+              id 'com.chaquo.python' version '17.2.0' apply false
+          }
+          EOF
+          ./gradlew -p "$SMOKE_DIR" help --no-configuration-cache --stacktrace
+
       - name: Install Android SDK packages
         run: |
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
@@ -84,7 +102,7 @@ jobs:
       - name: Assemble Fenix debug APK
         run: |
           ./mach gradle fenix:assembleDebug
-          OBKDIR"=$(python3 -c 'import json,os; print(json.load(open(os.environ["RUNNER_TEMP"] + "/moz-environment.json"))["topobjdir"])')"
+          OBJDIR="$(python3 -c 'import json,os; print(json.load(open(os.environ["RUNNER_TEMP"] + "/moz-environment.json"))["topobjdir"])')"
           APK_DIR="$OBJDIR/gradle/build/mobile/android/fenix/app/outputs/apk/debug"
           APK="$(find "$APK_DIR" -maxdepth 1 -type f -name '*.apk' -print -quit)"
           test -n "$APK"

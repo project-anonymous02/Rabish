@@ -15,6 +15,7 @@ pluginManagement {
     }
 
     repositories {
+        mavenCentral()
         gradle.configureMavenRepositories(delegate)
     }
 

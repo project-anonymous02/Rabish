@@ -2,6 +2,10 @@ import org.gradle.tooling.events.FinishEvent
 import org.gradle.tooling.events.OperationCompletionListener
 
 pluginManagement {
+    plugins {
+        id 'com.chaquo.python' version '17.2.0'
+    }
+
     if (!gradle.root.hasProperty("mozconfig")){
         apply from: file('mobile/android/gradle/mozconfig.gradle')
     } else {
@@ -10,6 +14,7 @@ pluginManagement {
     }
 
     repositories {
+        mavenCentral()
         gradle.configureMavenRepositories(delegate)
     }
 
